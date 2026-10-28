@@ -1,65 +1,49 @@
+# Secrets (never commit)
+.env
+secrets.h
+!secrets.example.h
+*.pem
+*.key
+
 # Python
-__pycache__/
-*.py[cod]
 .venv/
 venv/
+__pycache__/
+*.pyc
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-*.egg-info/
-dist/
+.ipynb_checkpoints/
+
+# Node (if UI tooling is added)
+node_modules/
+
+# PlatformIO / Arduino
+.pio/
+.vscode/*
+!.vscode/extensions.json
 build/
 
-# Node
-node_modules/
-.next/
-coverage/
-
-# Arduino and PlatformIO
-.pio/
-.pioenvs/
-.piolibdeps/
-.vscode/.browse.c_cpp.db*
-*.elf
-*.hex
-*.bin
-
-# Secrets and local databases
-.env
-.env.*
-!.env.example
+# Data / databases / logs
 *.db
-*.sqlite
-*.sqlite3
 *.db-wal
 *.db-shm
-*.sqlite-wal
-*.sqlite-shm
+*.sqlite*
+data/
+*.log
+ai/tinyml/dataset/raw/
 
-# Large data and model artifacts
-*.tflite
+# Models / checkpoints (exported model in ai/tinyml/model is committed explicitly)
+*.ckpt
 *.h5
-*.keras
-*.onnx
-*.pt
-*.pth
-*.pkl
-*.pickle
-*.npy
-*.npz
-*.parquet
-*.zip
-*.tar
-*.gz
-ai/tinyml/dataset/*
-!ai/tinyml/dataset/.gitkeep
-ai/tinyml/model/*
-!ai/tinyml/model/.gitkeep
+checkpoints/
+*.joblib
 
-# OS and IDE
+# Docker volumes
+thingsboard/data/
+thingsboard/logs/
+pgdata/
+
+# OS / editor
 .DS_Store
 Thumbs.db
-desktop.ini
 .idea/
-.vscode/
 *.swp
