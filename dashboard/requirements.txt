@@ -1,0 +1,4 @@
+# Major versions only; exact pins are decided when the environment is created.
+streamlit~=1.38
+pandas~=2.0
+plotly~=5.0
