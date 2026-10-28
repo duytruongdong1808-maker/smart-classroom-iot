@@ -1,15 +1,15 @@
-# Replace placeholders with real GitHub usernames (open item).
+# Member 1 = duytruongdong1808-maker, Member 2 = Tran-Chi-An-1104 (assignment TO CONFIRM).
 # Member 1: embedded + edge AI
-/firmware/                  @MEMBER1_GITHUB
-/ai/                        @MEMBER1_GITHUB
-/dashboard/event-detector/  @MEMBER1_GITHUB
+/firmware/                  @duytruongdong1808-maker
+/ai/                        @duytruongdong1808-maker
+/dashboard/event-detector/  @duytruongdong1808-maker
 # Member 2: gateway + platform
-/gateway/                   @MEMBER2_GITHUB
-/coreiot/                   @MEMBER2_GITHUB
-/dashboard/streamlit/       @MEMBER2_GITHUB
-/thingsboard/               @MEMBER2_GITHUB
+/gateway/                   @Tran-Chi-An-1104
+/coreiot/                   @Tran-Chi-An-1104
+/dashboard/streamlit/       @Tran-Chi-An-1104
+/thingsboard/               @Tran-Chi-An-1104
 # Shared (either member)
-/tests/                     @MEMBER1_GITHUB @MEMBER2_GITHUB
-/docs/                      @MEMBER1_GITHUB @MEMBER2_GITHUB
-/evidence/                  @MEMBER1_GITHUB @MEMBER2_GITHUB
-/README.md                  @MEMBER1_GITHUB @MEMBER2_GITHUB
+/tests/                     @duytruongdong1808-maker @Tran-Chi-An-1104
+/docs/                      @duytruongdong1808-maker @Tran-Chi-An-1104
+/evidence/                  @duytruongdong1808-maker @Tran-Chi-An-1104
+/README.md                  @duytruongdong1808-maker @Tran-Chi-An-1104
