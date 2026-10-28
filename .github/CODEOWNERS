@@ -1,0 +1,7 @@
+/firmware/ @MEMBER1
+/ai/ @MEMBER1
+/dashboard/event-detector/ @MEMBER1
+/gateway/ @MEMBER2
+/coreiot/ @MEMBER2
+/dashboard/streamlit/ @MEMBER2
+/thingsboard/ @MEMBER2

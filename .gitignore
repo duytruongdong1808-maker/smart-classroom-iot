@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+.next/
+coverage/
+
+# Arduino and PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+.vscode/.browse.c_cpp.db*
+*.elf
+*.hex
+*.bin
+
+# Secrets and local databases
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
+
+# Large data and model artifacts
+*.tflite
+*.h5
+*.keras
+*.onnx
+*.pt
+*.pth
+*.pkl
+*.pickle
+*.npy
+*.npz
+*.parquet
+*.zip
+*.tar
+*.gz
+ai/tinyml/dataset/*
+!ai/tinyml/dataset/.gitkeep
+ai/tinyml/model/*
+!ai/tinyml/model/.gitkeep
+
+# OS and IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
