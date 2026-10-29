@@ -1,6 +1,7 @@
 """Expose the gateway HTTP API and application lifecycle."""
 
 import asyncio
+import logging
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -17,6 +18,9 @@ from .mqtt_bridge import core_bridge
 from .tb_forwarder import local_bridge
 
 
+log = logging.getLogger(__name__)
+
+
 @asynccontextmanager
 async def lifespan(app):
     """Start and stop gateway services."""
@@ -29,10 +33,19 @@ async def lifespan(app):
     app.state.local = local_bridge(app.state.db, loop)
 
     async def maintenance():
+        seen_errors = set()
         while True:
-            expire(app.state.db)
-            app.state.core.check_results()
-            app.state.alerts.check_offline()
+            try:
+                await asyncio.to_thread(expire, app.state.db)
+                await asyncio.to_thread(app.state.core.check_results)
+                app.state.alerts.check_offline()
+            except Exception as exc:
+                key = (type(exc), str(exc))
+                if key not in seen_errors:
+                    log.exception('Gateway maintenance failed')
+                    seen_errors.add(key)
+                else:
+                    log.error('Gateway maintenance failed: %s', exc)
             await asyncio.sleep(.2)
     task = asyncio.create_task(maintenance())
     yield

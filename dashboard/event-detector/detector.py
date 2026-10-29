@@ -145,8 +145,10 @@ class Detector:
 
         Close at the triggering row time when occupancy ends or light turns ON.
         """
+        occupied_at = state.get('occupied_at')
+        fresh = occupied_at and (ts - parse(occupied_at)).total_seconds() <= state.get('occupancy_limit', 10)
         for node, control in state['controls'].items():
-            if state['occupied'] and control['light'] == 'OFF':
+            if state['occupied'] and fresh and control['light'] == 'OFF':
                 control['dark_since'] = control.get('dark_since') or stamp(ts)
                 start = parse(control['dark_since'])
                 if (ts - start).total_seconds() > self.thresholds.dark:
@@ -206,6 +208,8 @@ class Detector:
         state['occupied'] = (
             bool(row['pir']) or row['tinyml_prediction'] == 'ACTIVE'
         )
+        state['occupied_at'] = stamp(ts)
+        state['occupancy_limit'] = max(10, 2.5 * (row.get('sampling_interval_ms') or 0) / 1000)
         self._check_dark(con, state, opened, ts)
 
     def _handle_state(self, con, state, opened, row, ts):
@@ -222,19 +226,20 @@ class Detector:
             self._close_event(con, opened, 'FAN_RUNNING_TOO_LONG', node, ts)
         self._check_dark(con, state, opened, ts)
 
-    def _check_offline(self, con, opened, table, node, last, current):
+    def _check_offline(self, con, opened, table, node, last, current, interval=0):
         """Open after silence exceeds the limit; a resumed row closes it.
 
         Historical gaps compare row timestamps; current silence uses wall time.
         The event starts at the last row time plus the offline threshold.
         """
         elapsed = (current - parse(last)).total_seconds()
-        if elapsed > self.thresholds.offline:
+        limit = max(self.thresholds.offline, 2.5 * interval / 1000) if table == 'telemetry' else self.thresholds.offline
+        if elapsed > limit:
             self._open_event(
                 con, opened, 'NODE_OFFLINE', node,
-                parse(last) + timedelta(seconds=self.thresholds.offline),
+                parse(last) + timedelta(seconds=limit),
                 elapsed, 'CRITICAL',
-                {'source': table, 'threshold_seconds': self.thresholds.offline},
+                {'source': table, 'threshold_seconds': limit},
             )
 
     def _save_state(self, con, state):
@@ -250,6 +255,7 @@ class Detector:
             self._ensure_schema(con)
             con.execute('BEGIN IMMEDIATE')
             state, opened = self._load_state(con)
+            intervals = state.setdefault('intervals', {})
             for ts, table, row in self._new_rows(con, state):
                 node = row['node_id']
                 state['cursors'][table] = max(
@@ -258,9 +264,11 @@ class Detector:
                 key = table + ':' + node
                 last = state['nodes'].get(key)
                 if last:
-                    self._check_offline(con, opened, table, node, last, ts)
+                    self._check_offline(con, opened, table, node, last, ts, intervals.get(key, 0))
                 self._close_event(con, opened, 'NODE_OFFLINE', node, ts)
                 state['nodes'][key] = stamp(ts)
+                if table == 'telemetry':
+                    intervals[key] = row.get('sampling_interval_ms') or 0
                 self._check_dark(con, state, opened, ts)
                 if table == 'telemetry':
                     self._handle_telemetry(con, state, opened, row, ts)
@@ -268,7 +276,7 @@ class Detector:
                     self._handle_state(con, state, opened, row, ts)
             for key, last in state['nodes'].items():
                 table, node = key.split(':', 1)
-                self._check_offline(con, opened, table, node, last, now)
+                self._check_offline(con, opened, table, node, last, now, intervals.get(key, 0))
             self._save_state(con, state)
 
 

@@ -9,6 +9,9 @@ from .config import COMMAND_TIMEOUT_S, MAX_DELIVERIES, REDELIVERY_INTERVAL_S
 from .storage import now
 
 
+MAX_COMMANDS_PER_POLL = 8
+
+
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra='forbid')
 
@@ -138,8 +141,9 @@ def deliver(db):
               AND (last_delivered_at IS NULL OR
                    (julianday('now') - julianday(last_delivered_at)) * 86400 >= ?)
               AND (julianday('now') - julianday(issued_at)) * 86400 < ?
-            ORDER BY issued_at, rowid
-        """, (MAX_DELIVERIES, REDELIVERY_INTERVAL_S, COMMAND_TIMEOUT_S)).fetchall()
+            ORDER BY issued_at, rowid LIMIT ?
+        """, (MAX_DELIVERIES, REDELIVERY_INTERVAL_S, COMMAND_TIMEOUT_S,
+              MAX_COMMANDS_PER_POLL)).fetchall()
         for row in rows:
             c.execute("""
                 UPDATE commands SET status = 'delivered',

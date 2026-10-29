@@ -21,14 +21,16 @@ The module entry point uses `GATEWAY_HOST` (default `0.0.0.0`) and `GATEWAY_PORT
 D:\HCMUT\HK261\IOT\smart-classroom-iot\.venv\Scripts\python.exe tools/uno_simulator.py --gateway http://127.0.0.1:8000 --speed 1.0 --duration 20 --ack-drop-rate 0.0
 ```
 
-`--duration 0` runs forever; `--speed` scales simulated time, and `--ack-drop-rate` (0..1) tests redelivery and timeout. The simulator generates sensor samples and control state, applies AUTO/MANUAL rules, and remembers 16 ACKs. It is a demo, not firmware or a hardware test.
+`--duration 0` runs forever; `--speed` scales simulated time, and `--ack-drop-rate` (0..1) tests redelivery and timeout. The simulator generates sensor samples and control state, applies AUTO/MANUAL rules, and remembers 16 ACKs. Sensor data becomes stale after the larger of 10 seconds and 2.5 times its sampling interval. It is a demo, not firmware or a hardware test.
 
 ## API
 
 - `POST /api/telemetry`, `GET /api/telemetry?limit=60`: ingest and retrieve sensor samples; older sequences are dropped unless uptime decreased. `GET /api/health` exposes the process-local `duplicates_dropped` counter.
 - `POST /api/state`, `GET /api/devices/latest`: report the control state, poll commands, and retrieve the latest state and online status.
-- `POST /api/commands`, `GET /api/commands?limit=50`, `GET /api/commands/{id}`, `POST /api/ack`: queue, inspect, and acknowledge commands. Delivery is retried after 1.5 seconds, up to three times; timeout is five seconds after issue. A late ACK replaces timeout.
+- `POST /api/commands`, `GET /api/commands?limit=50`, `GET /api/commands/{id}`, `POST /api/ack`: queue, inspect, and acknowledge commands. Each state report delivers at most eight eligible commands, oldest first. Delivery is retried after 1.5 seconds, up to three times; timeout is five seconds after issue. A late ACK replaces timeout.
 - `GET /api/alerts?limit=20`, `GET /api/health`: inspect notifications and gateway health. Telemetry limits are capped at 1000; command and alert limits are also capped at 1000.
+
+For sampling changes, the UI reports the control ACK as sent and waits for a later sensor telemetry sample to confirm the requested interval.
 
 See `docs/api-contract.md` for exact payloads, accepted commands, and the state machine.
 

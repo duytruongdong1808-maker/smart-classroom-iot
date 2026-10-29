@@ -39,7 +39,16 @@ def windows(paths):
     for path in paths:
         with path.open(newline='', encoding='utf-8') as f:
             rows = list(csv.DictReader(f))
-        for i in range(9, len(rows)):
+        times = [int(row['uptime_ms']) for row in rows]
+        gaps = [b - a for a, b in zip(times, times[1:]) if b > a]
+        median = float(np.median(gaps)) if gaps else 0
+        segment_start = 0
+        for i in range(1, len(rows)):
+            gap = times[i] - times[i - 1]
+            if gap < 0 or gap > 3 * median:
+                segment_start = i
+            if i - segment_start < 9:
+                continue
             window = rows[i-9:i+1]
             labels = {r['label'] for r in window}
             if len(labels) != 1 or not labels <= {'ACTIVE', 'IDLE'}:
