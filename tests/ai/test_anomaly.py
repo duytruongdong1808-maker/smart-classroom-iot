@@ -43,3 +43,13 @@ def test_evaluate(tmp_path):
     result = evaluate.run(path)
     assert path.exists()
     assert all(0 <= result[key] <= 1 for key in ('precision', 'recall', 'f1'))
+
+
+def test_training_versions_differ_with_row_count(tmp_path):
+    import pandas as pd
+    import train
+    frame = pd.DataFrame([{feature: float(i) for feature in train.FEATURES} for i in range(31)])
+    first = train.fit(frame.iloc[:30], tmp_path / 'first.joblib')
+    second = train.fit(frame, tmp_path / 'second.joblib')
+    assert first['version'] != second['version']
+    assert first['version'].startswith('isolation-forest-v1-')

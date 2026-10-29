@@ -8,9 +8,9 @@ from seed_demo_db import seed
 
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
-def sensor(db, seconds, temp=26, pir=0, prediction='IDLE'):
+def sensor(db, seconds, temp=26, pir=0, prediction='IDLE', interval=None):
     with sqlite3.connect(db) as con:
-        con.execute('INSERT INTO telemetry(node_id, temperature, pir, tinyml_prediction, gateway_received_at) VALUES (?,?,?,?,?)', ('sensor', temp, pir, prediction, stamp(BASE + timedelta(seconds=seconds))))
+        con.execute('INSERT INTO telemetry(node_id, temperature, pir, tinyml_prediction, sampling_interval_ms, gateway_received_at) VALUES (?,?,?,?,?,?)', ('sensor', temp, pir, prediction, interval, stamp(BASE + timedelta(seconds=seconds))))
 
 def control(db, seconds, fan='OFF', light='ON'):
     with sqlite3.connect(db) as con:
@@ -61,15 +61,15 @@ def test_fan_gap_crossing_then_off(db):
 
 @pytest.mark.parametrize('pir,prediction', [(1, 'IDLE'), (0, 'ACTIVE')])
 def test_dark_occupied_open_close(db, pir, prediction):
-    sensor(db, 0, pir=pir, prediction=prediction); control(db, 0, light='OFF')
-    sensor(db, 60, pir=pir, prediction=prediction); run(db, 60, offline=9999)
+    sensor(db, 0, pir=pir, prediction=prediction, interval=60000); control(db, 0, light='OFF')
+    sensor(db, 60, pir=pir, prediction=prediction, interval=60000); run(db, 60, offline=9999)
     assert rows(db, 'OCCUPIED_BUT_LIGHT_OFF') == []
-    sensor(db, 61, pir=pir, prediction=prediction); run(db, 61, offline=9999)
+    sensor(db, 61, pir=pir, prediction=prediction, interval=60000); run(db, 61, offline=9999)
     control(db, 62, light='ON'); run(db, 62, offline=9999)
     assert rows(db, 'OCCUPIED_BUT_LIGHT_OFF')[0]['status'] == 'CLOSED'
 
 def test_dark_close_on_unoccupied(db):
-    sensor(db, 0, pir=1); control(db, 0, light='OFF'); sensor(db, 61, pir=0)
+    sensor(db, 0, pir=1, interval=60000); control(db, 0, light='OFF'); sensor(db, 61, pir=0)
     run(db, 61, offline=9999)
     assert rows(db, 'OCCUPIED_BUT_LIGHT_OFF')[0]['status'] == 'CLOSED'
 
@@ -113,3 +113,21 @@ def test_seed_all_rules(tmp_path, capsys):
     assert set(counts) == {'HIGH_TEMPERATURE', 'NODE_OFFLINE', 'FAN_RUNNING_TOO_LONG', 'OCCUPIED_BUT_LIGHT_OFF'}
     assert 'HIGH_TEMPERATURE:' in capsys.readouterr().out
     with pytest.raises(ValueError): seed(path)
+
+
+def test_slow_sensor_offline_threshold(db):
+    sensor(db, 0, interval=60000)
+    sensor(db, 60, interval=60000)
+    run(db, 210)
+    assert rows(db, 'NODE_OFFLINE') == []
+    run(db, 211)
+    event, = rows(db, 'NODE_OFFLINE')
+    assert event['start_ts'] == stamp(BASE + timedelta(seconds=210))
+
+
+def test_stale_occupancy_does_not_open_dark_event(db):
+    sensor(db, 0, pir=1, interval=2000)
+    control(db, 0, light='OFF')
+    control(db, 61, light='OFF')
+    run(db, 61, offline=9999)
+    assert rows(db, 'OCCUPIED_BUT_LIGHT_OFF') == []

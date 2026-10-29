@@ -166,6 +166,18 @@ def telemetry_figure(tele, ev, fan_on_c=30.0):
     return fig
 
 
+def event_stats(frame):
+    columns = ["type", "count", "mean_duration_seconds", "open_count"]
+    if frame.empty:
+        return pd.DataFrame(columns=columns)
+    data = frame.copy()
+    data["duration"] = (data["end_ts"] - data["start_ts"]).dt.total_seconds().where(data["status"] == "CLOSED")
+    data["is_open"] = data["status"] == "OPEN"
+    return data.groupby("type", as_index=False).agg(
+        count=("id", "size"), mean_duration_seconds=("duration", "mean"),
+        open_count=("is_open", "sum"))[columns]
+
+
 def render(f):
     start, end = time_window(f["range"])
     ev = queries.events(f["path"], start, end, f["node_ids"], f["types"], f["severities"], f["statuses"])
@@ -173,7 +185,7 @@ def render(f):
     if start is not None and (f["statuses"] is None or "OPEN" in f["statuses"]):
         still_open = queries.events(f["path"], None, start, f["node_ids"], f["types"], f["severities"], ["OPEN"])
         ev = pd.concat([ev, still_open], ignore_index=True).drop_duplicates("id")
-    stats = queries.event_stats(f["path"], start, end, f["node_ids"], f["types"], f["severities"], f["statuses"])
+    stats = event_stats(ev)
     tele = queries.telemetry(f["path"], start, end, None, limit=5000)
     state = queries.device_state(f["path"], None, None, limit=1)
 

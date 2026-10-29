@@ -1,5 +1,8 @@
 """Fit an Isolation Forest on completed historical telemetry windows."""
 import argparse
+import hashlib
+import json
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import sqlite3
@@ -67,11 +70,14 @@ def fit(frame, path=MODEL):
     if len(frame) < MIN_WINDOWS:
         print(f'Skipping training: need {MIN_WINDOWS} windows, found {len(frame)}', flush=True)
         return None
-    model = IsolationForest(n_estimators=100, contamination=0.05, random_state=42).fit(frame[FEATURES])
-    bundle = {'model': model, 'version': VERSION}
+    config = dict(n_estimators=100, contamination=0.05, random_state=42)
+    model = IsolationForest(**config).fit(frame[FEATURES])
+    digest = hashlib.sha256(json.dumps({'config': config, 'rows': len(frame)}, sort_keys=True).encode()).hexdigest()[:8]
+    version = f"{VERSION}-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}-{digest}"
+    bundle = {'model': model, 'version': version}
     path.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump(bundle, path)
-    print(f'Trained {VERSION} on {len(frame)} windows', flush=True)
+    print(f'Trained {version} on {len(frame)} windows', flush=True)
     return bundle
 
 

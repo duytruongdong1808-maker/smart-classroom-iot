@@ -6,7 +6,7 @@ Run from the repository root with Python 3.12 and the shared virtualenv. If depe
 
 ## Collect, train, export, flash
 
-1. Flash UNO #1's `collect` environment when that firmware is available; connect the serial port. Capture separate recording sessions with unique IDs and known labels:
+1. Flash UNO #1's `collect` environment; connect the serial port. Capture separate recording sessions with unique IDs and known labels:
 
    ```powershell
    python ai/tinyml/collection/collect_serial.py --port COM3 --label ACTIVE --session class_01
@@ -24,9 +24,9 @@ Run from the repository root with Python 3.12 and the shared virtualenv. If depe
 
    For real captures use `python -m ai.tinyml.training.pipeline --dataset raw`. The pipeline requires at least six distinct session files and both training classes. It splits files by session, fits scaling on training windows only, trains the Keras network, evaluates held-out windows, converts to full integer int8 and evaluates the interpreter. It writes `ai/tinyml/model/metrics.json`, `model_int8.tflite`, and the generated `firmware/uno-sensor/include/tinyml_model.h`. The console lists float/int8 accuracy, macro F1, confusion matrices and actual operations. Labels are `[IDLE, ACTIVE]`. Avoid reporting synthetic scores as measured real-world accuracy.
 
-3. Build and flash when the sensor firmware is integrated: `pio run -d firmware/uno-sensor -e dev -t upload`. The firmware must standardize with the exported arrays and quantize/dequantize using the model tensor parameters. The 16 KiB arena is a starting allocation and needs verification on the board.
+3. Build and flash the sensor firmware: `pio run -d firmware/uno-sensor -e dev -t upload`. The firmware must standardize with the exported arrays and quantize/dequantize using the model tensor parameters. The 16 KiB arena is a starting allocation and needs verification on the board.
 
-Each sliding window contains exactly ten consecutive samples from one session. A sample with any invalid sensor field is discarded entirely; fewer than five valid samples skips the window. Light is normalized by 4095, its standard deviation is population std, and temperature slope uses the first and last valid samples divided by valid count minus one. Mixed-label windows are excluded from training and evaluation.
+Each sliding window contains exactly ten consecutive samples from one uninterrupted session segment; reboots and gaps over three times the session median interval split segments. A sample with any invalid sensor field is discarded entirely; fewer than five valid samples skips the window. Light is normalized by 4095, its standard deviation is population std, and temperature slope uses the first and last valid samples divided by valid count minus one. Mixed-label windows are excluded from training and evaluation.
 
 ## Anomaly worker
 
@@ -48,4 +48,4 @@ python -m pytest tests/ai -q
 pio run -d firmware/uno-sensor -e dev
 ```
 
-Synthetic training, int8 interpreter inference, feature calculations, session separation and SQLite worker behavior are covered locally. No physical serial capture, flash, on-board inference, sensor accuracy, arena sizing, or real-world anomaly performance has been verified. At this worktree's current baseline UNO #1 `src/main.cpp` is a stub, so its successful build does not exercise the generated model header or collect mode; integration belongs to the sensor firmware engineer.
+Synthetic training, int8 interpreter inference, feature calculations, session separation and SQLite worker behavior are covered locally. No physical serial capture, flash, on-board inference, sensor accuracy, arena sizing, or real-world anomaly performance has been verified. UNO #1 firmware implements collect mode and int8 inference; these remain unverified on hardware.

@@ -238,7 +238,7 @@ function renderLog(items) {
     const result = el("td", {},
       el("span", { class: "badge", dataset: { s: cmd.status } }, cmd.status),
       cmd.reason ? el("span", { class: "reason" }, cmd.reason) : null,
-      verified === false ? el("span", { class: "reason" }, "state does not match request") : null);
+      verified === false && cmd.type !== "set_sampling_interval" ? el("span", { class: "reason" }, "state does not match request") : null);
     body.append(el("tr", {},
       el("td", {}, fmtTime(cmd.issued_at)),
       el("td", {}, el("span", { class: "cmd" }, describeCommand(cmd)),
@@ -279,7 +279,8 @@ function matchesRequest(cmd) {
     case "set_fan_state": return a.fan === p.state;
     case "set_temperature_threshold": return Math.abs(a.fan_on_c - p.fan_on_c) < 1e-3 && Math.abs(a.fan_off_c - p.fan_off_c) < 1e-3;
     case "set_automation_policy": return a.light_off_timeout_s === p.light_off_timeout_s;
-    default: return true; // set_sampling_interval: the sensor picks it up on its next packet
+    case "set_sampling_interval": return false;
+    default: return false;
   }
 }
 
@@ -288,6 +289,24 @@ function toast(status, title, text) {
   $("toasts").append(node);
   setTimeout(() => node.remove(), status === "pending" ? 1500 : 6000);
   return node;
+}
+
+async function watchSampling(cmd, label) {
+  toast("pending", "Sent to sensor", label);
+  const deadline = Date.now() + Math.max(15000, 2.5 * cmd.params.interval_ms);
+  while (Date.now() < deadline) {
+    try {
+      const latest = await api("/api/devices/latest");
+      const t = latest.telemetry;
+      if (t && t.sampling_interval_ms === cmd.params.interval_ms &&
+          new Date(t.gateway_received_at) >= new Date(cmd.ack_at)) {
+        toast("applied", "Done", `sensor now samples every ${cmd.params.interval_ms} ms`);
+        return;
+      }
+    } catch { /* Retry until the confirmation deadline. */ }
+    await new Promise((r) => setTimeout(r, POLL_LATEST_MS));
+  }
+  toast("timeout", "Sensor has not confirmed yet", label);
 }
 
 async function sendCommand(type, params, button) {
@@ -312,7 +331,8 @@ async function sendCommand(type, params, button) {
         continue;
       }
       waiting.remove();
-      if (cmd.status === "applied" && matchesRequest(cmd)) toast("applied", "Done", `${label} · confirmed in ${ackLatencyMs(cmd)} ms`);
+      if (cmd.status === "applied" && type === "set_sampling_interval") watchSampling(cmd, label);
+      else if (cmd.status === "applied" && matchesRequest(cmd)) toast("applied", "Done", `${label} · confirmed in ${ackLatencyMs(cmd)} ms`);
       else if (cmd.status === "applied") toast("rejected", "Applied, but state differs", `${label}: the board reports a different state.`);
       else if (cmd.status === "rejected") toast("rejected", "Rejected by the board", `${label}: ${reasonText(cmd.reason)}`);
       else toast("timeout", "No answer", `${label}: the board did not confirm within 5 s.`);
@@ -361,7 +381,7 @@ function bindControls() {
     }
     err.hidden = true;
     const result = await sendCommand("set_temperature_threshold", { fan_on_c: on, fan_off_c: off }, e.submitter);
-    if (result) clearDirty(["in-fan-on", "in-fan-off"]);
+    if (result && result.status === "applied") clearDirty(["in-fan-on", "in-fan-off"]);
   });
 
   $("form-policy").addEventListener("submit", async (e) => {
@@ -380,9 +400,14 @@ function bindControls() {
       return;
     }
     err.hidden = true;
-    if (!s || s.light_off_timeout_s !== timeout) await sendCommand("set_automation_policy", { light_off_timeout_s: timeout }, e.submitter);
-    if (!t || t.sampling_interval_ms !== interval) await sendCommand("set_sampling_interval", { interval_ms: interval }, e.submitter);
-    clearDirty(["in-light-timeout", "in-interval"]);
+    if (!s || s.light_off_timeout_s !== timeout) {
+      const result = await sendCommand("set_automation_policy", { light_off_timeout_s: timeout }, e.submitter);
+      if (result && result.status === "applied") clearDirty(["in-light-timeout"]);
+    } else clearDirty(["in-light-timeout"]);
+    if (!t || t.sampling_interval_ms !== interval) {
+      const result = await sendCommand("set_sampling_interval", { interval_ms: interval }, e.submitter);
+      if (result && result.status === "applied") clearDirty(["in-interval"]);
+    } else clearDirty(["in-interval"]);
   });
 }
 

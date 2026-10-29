@@ -402,3 +402,45 @@ def test_offline_once(tmp_path):
         await asyncio.gather(*alerts.tasks)
         assert len(alerts.db.rows('alerts', 10)) == 2
     asyncio.run(run())
+
+
+def test_delivery_is_limited_and_oldest_first(client):
+    ids = [create(client) for _ in range(10)]
+    delivered = client.post('/api/state', json=state()).json()['commands']
+    assert [item['command_id'] for item in delivered] == ids[:8]
+    assert [client.get('/api/commands/' + cid).json()['status'] for cid in ids] == ['delivered'] * 8 + ['pending'] * 2
+    assert [item['command_id'] for item in client.post('/api/state', json=state()).json()['commands']] == ids[8:]
+
+
+def test_maintenance_recovers_after_exception(client, monkeypatch, caplog):
+    import gateway.app.main as main
+    original = main.expire
+    calls = []
+    def flaky(db):
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError('temporary failure')
+        original(db)
+    monkeypatch.setattr(main, 'expire', flaky)
+    cid = create(client)
+    with app.state.db.connect() as con:
+        con.execute("UPDATE commands SET issued_at='2000-01-01T00:00:00.000Z' WHERE command_id=?", (cid,))
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline and client.get('/api/commands/' + cid).json()['status'] != 'timeout':
+        time.sleep(.05)
+    assert len(calls) >= 2
+    assert client.get('/api/commands/' + cid).json()['status'] == 'timeout'
+    assert 'Gateway maintenance failed' in caplog.text
+
+
+def test_simulator_uses_sampling_interval_for_staleness():
+    sim = Simulator('http://127.0.0.1:8000')
+    sim.telemetry = {'sampling_interval_ms': 60000, 'temperature': 25}
+    sim.last_sample = 0
+    sim.clock = lambda: 149
+    sim.update()
+    assert not sim.state['sensor_stale']
+    sim.clock = lambda: 151
+    sim.update()
+    assert sim.state['sensor_stale']
+    sim.client.close()

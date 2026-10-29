@@ -70,7 +70,7 @@ class Simulator:
         s['uptime_ms'] = int(t * 1000)
         s['data_age_ms'] = None if self.last_sample is None else int(
             (t - self.last_sample) * 1000)
-        s['sensor_stale'] = s['data_age_ms'] is None or s['data_age_ms'] > 10000
+        s['sensor_stale'] = s['data_age_ms'] is None or s['data_age_ms'] > max(10000, 2.5 * self.telemetry['sampling_interval_ms'])
         if s['mode'] == 'AUTO':
             if s['sensor_stale']:
                 s['fan'] = 'OFF'
