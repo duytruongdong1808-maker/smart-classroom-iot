@@ -38,10 +38,11 @@ Both OTA paths use the configured token and reboot on success. Do not use the ex
 - `src/espnow_rx.cpp` owns packet reception, telemetry JSON, loss counts and pending configuration retries. The callback copies packets into a bounded queue; the main loop processes them. A decreasing sender uptime resets gap tracking.
 - `src/control.cpp` owns AUTO/MANUAL logic, NVS settings, command validation and the 16-entry in-memory ACK cache.
 - `src/outputs.cpp` drives the fan, classroom light, status LED and LCD.
-- `src/web_ui.cpp` serves the local API and `src/web_page.h` contains the embedded page. Local commands are passed to the control loop.
+- `src/web_ui.cpp` serves the local API and `include/web_page.h` contains the embedded page. Local commands are passed to the control loop.
 - `src/ota.cpp` handles ArduinoOTA, HTTP updates and rollback confirmation.
 - `src/gateway.cpp` runs HTTP on a separate FreeRTOS task with a bounded outgoing queue and short connect/read timeouts. It sends telemetry, polls via state reports, and submits ACKs. Queue overflow and failed requests are logged; gateway command redelivery can recover a lost ACK. Telemetry is not stored for replay.
-- `src/json_utils.h` provides JSON serialization shared by the modules.
+- `include/json_utils.h` provides JSON serialization shared by the modules.
+- Module headers live in `include/`, matching `firmware/uno-sensor`.
 - AUTO uses 30/28 °C fan hysteresis and an occupancy timeout of 60 seconds by default. A stale or invalid temperature forces the fan off in AUTO. MANUAL keeps the requested output states until another command or reboot. Mode, thresholds, and timeout persist in NVS; output states and ACK cache do not persist.
 - A valid sampling interval command is acknowledged when accepted for forwarding, not when the sensor confirms it. The latest pending configuration is sent to the last telemetry sender and resent after each packet from that MAC until its telemetry reports the requested interval. If no sender is known, the next telemetry sender becomes the target. Pending configuration and sequence are lost at control-node reboot. The sensor's short receive window requires real-device timing verification.
 - The fan driver uses `PIN_FAN` at full PWM duty for ON. The external `CLASS_LIGHT_PIXELS` WS2812 light on `PIN_CLASS_LIGHT` is warm white when ON. The LCD scans the shared candidate I2C addresses and is optional; it alternates state and IP pages. Consult `firmware/common/pins.h` for wiring; a fan driver is required.
