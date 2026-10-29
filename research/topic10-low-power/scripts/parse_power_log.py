@@ -7,7 +7,7 @@ import statistics
 
 from battery_life import estimate
 
-LINE = re.compile(r"\[power\]\s+strategy=(\d+)\s+wake=(timer|pir|cold)\s+awake_ms=(\d+)\s+sleep_ms=(\d+)\s+wake_count=(\d+)(?!\d)")
+LINE = re.compile(r"\[power\]\s+strategy=(\d+)\s+wake=(timer|pir|cold)\s+awake_ms=(\d+)\s+sleep_ms=(\d+)\s+wake_count=(\d+)(?!\d)(?:\s+requested_ms=(\d+)\s+idle_ms=(\d+)(?!\d))?")
 
 
 def parse(lines):
@@ -15,14 +15,17 @@ def parse(lines):
     for line in lines:
         match = LINE.search(line)
         if match:
-            strategy, wake, awake, sleep, _ = match.groups()
-            groups[int(strategy)].append((wake, int(awake), int(sleep)))
+            strategy, wake, awake, sleep, _, requested, idle = match.groups()
+            # Legacy strategy 1 recorded its delay as sleep.
+            if idle is None and int(strategy) == 1:
+                idle, sleep = sleep, "0"
+            groups[int(strategy)].append((wake, int(awake), int(sleep), int(idle or 0)))
     return dict(groups)
 
 
 def summarize(rows):
     awake = sorted(row[1] for row in rows)
-    total_awake = sum(awake)
+    total_awake = sum(awake) + sum(row[3] for row in rows)
     total = total_awake + sum(row[2] for row in rows)
     return {"count": len(rows), "mean_ms": statistics.mean(awake),
             "p95_ms": awake[math.ceil(0.95 * len(awake)) - 1],

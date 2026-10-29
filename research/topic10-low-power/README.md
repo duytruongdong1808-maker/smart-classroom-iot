@@ -53,7 +53,7 @@ As the interval grows, current approaches the assumed 1 mA floor, limiting even 
 
 ## Experiment (Thí nghiệm)
 
-Intended UNO #1 builds: `LP_STRATEGY=1` always-on baseline; `2` light sleep between samples with timer/PIR GPIO wake and Wi-Fi modem sleep; `3` deep-sleep duty cycling with RTC timer and ext0 PIR on GPIO5, `RTC_DATA_ATTR` retention, 80 MHz while awake, ESP-NOW transmission then sleep. The intended default `LP_INTERVAL_MS` is 60000. Firmware is being implemented separately; verify its actual flags, timing and wake behavior before measurements. `awake_ms` in telemetry is the **previous** cycle per contract, while the serial line's meaning must be checked against that firmware. Configuration reception is limited to 30 ms after send.
+Intended UNO #1 builds: `LP_STRATEGY=1` always-on baseline; `2` light sleep between samples with timer/PIR GPIO wake and the radio stopped during sleep; `3` deep-sleep duty cycling with RTC timer and ext0 PIR on GPIO5, `RTC_DATA_ATTR` retention, 80 MHz while awake, ESP-NOW transmission then sleep. The intended default `LP_INTERVAL_MS` is 60000. Firmware is being implemented separately; verify its actual flags, timing and wake behavior before measurements. `awake_ms` in telemetry is the **previous** cycle per contract. After each wake the `[power]` line reports the completed previous cycle: `awake_ms` is awake time before sleep, `sleep_ms` is elapsed RTC time across sleep, `requested_ms` is its requested wait, and `idle_ms` is the strategy 1 delay (zero for sleeping strategies). `wake` describes the current wake and `wake_count` counts deep-sleep wakes since cold boot; cold boot has zero durations. Deep-sleep elapsed time includes boot up to the wake log. A high PIR limits the requested timer-only wait to 5000 ms while telemetry retains the configured interval. Configuration reception is limited to 30 ms after send.
 
 From the repository root in PowerShell, assuming the intended firmware has landed (explicit flags preserve the common include and low-power define):
 
@@ -95,7 +95,7 @@ $python = 'D:\HCMUT\HK261\IOT\smart-classroom-iot\.venv\Scripts\python.exe'
 & $python -m pytest research/topic10-low-power/scripts -q --basetemp "$env:TEMP\pt-t10"
 ```
 
-Use `--help` for units and options. The parser ignores nonmatching lines, uses nearest-rank p95, and computes duty from the sums of logged awake and sleep durations. It estimates life only when both currents are supplied. Logged sleep may be planned rather than actual, particularly after early PIR wake; baseline logging may omit continuous active time. Serial output overhead, missing records, reset/wake effects and omitted transitions can bias the estimate: validate against a measured waveform. No board, battery, sleep current, wake timing or end-to-end firmware behavior has been verified here.
+Use `--help` for units and options. The parser ignores nonmatching lines, uses nearest-rank p95, and computes duty using awake plus idle time as active and actual sleep as sleep. Legacy records without the new fields remain supported; for strategy 1 their logged sleep is treated as idle. It estimates life only when both currents are supplied. Older logs for sleeping strategies record requested rather than actual sleep, including after early PIR wake. Serial output overhead, missing records, reset/wake effects and omitted transitions can bias the estimate: validate against a measured waveform. No board, battery, sleep current, wake timing or end-to-end firmware behavior has been verified here.
 
 ## References (Tài liệu tham khảo)
 
