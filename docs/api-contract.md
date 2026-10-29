@@ -8,7 +8,7 @@ Status: LOCKED v1 (2026-10-29). Changes need both members' agreement and a bump 
 |---|---|
 | Sensor sampling interval (default) | 2000 ms (range 1000..600000) |
 | UNO #2 state report / command poll interval | 1000 ms |
-| Sensor data max age (`sensor_stale`) | 10000 ms |
+| Sensor data max age (`sensor_stale`) | max(10000 ms, 2.5 x the sensor's `sampling_interval_ms`) so a 60 s low-power sensor is not stale between reports |
 | Node offline (gateway) | no state report for 10 s |
 | Command timeout | 5 s after `issued_at` |
 | Command redelivery | if no ACK 1.5 s after a delivery, redeliver; max 3 deliveries |
@@ -59,7 +59,7 @@ ESP-NOW struct: `TelemetryPacket` in `firmware/common/packets.h`. UNO #2 convert
 | `light_off_timeout_s` | int | current policy |
 | `last_command_id` | string or null | UUID |
 | `data_age_ms` | int or null | age of latest sensor packet; null if none received yet |
-| `sensor_stale` | bool | true if `data_age_ms` is null or > 10000 |
+| `sensor_stale` | bool | true if `data_age_ms` is null or above the max age in section 0 |
 | `espnow_rx` | int | ESP-NOW telemetry packets received |
 | `espnow_lost` | int | packets missing according to `sequence` gaps |
 | `ip` | string | UNO #2 IP (for the local web UI link) |

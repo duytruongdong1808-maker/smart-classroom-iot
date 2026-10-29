@@ -5,7 +5,7 @@
 #include "gateway.h"
 #include "json_utils.h"
 
-static constexpr uint32_t STALE_MS = 10000;
+static constexpr uint32_t STALE_MIN_MS = 10000;
 
 struct Received {
   TelemetryPacket packet;
@@ -33,8 +33,15 @@ bool espnowHasTelemetry() {
   return haveTelemetry;
 }
 
+// A low-power sensor reports only every sampling interval, so allow 2.5 intervals
+// before calling its data stale (contract section 0).
+static uint32_t staleAfterMs() {
+  uint32_t scaled = latest.sampling_interval_ms / 2 * 5;
+  return scaled > STALE_MIN_MS ? scaled : STALE_MIN_MS;
+}
+
 bool espnowStale() {
-  return sensorExpired || !haveTelemetry || uint32_t(millis() - receivedAt) > STALE_MS;
+  return sensorExpired || !haveTelemetry || uint32_t(millis() - receivedAt) > staleAfterMs();
 }
 
 void espnowExpire() {
@@ -167,7 +174,7 @@ void espnowProcess() {
     memcpy(sensorMac, received.mac, 6);
     haveTelemetry = true;
     receivedAt = received.at;
-    sensorExpired = uint32_t(millis() - received.at) > STALE_MS;
+    sensorExpired = uint32_t(millis() - received.at) > staleAfterMs();
     ++rxCount;
     if (latest.pir || ((latest.flags & TF_TINYML_VALID) && latest.tinyml_prediction == TINYML_ACTIVE)) {
       controlObserveOccupancy(receivedAt);
