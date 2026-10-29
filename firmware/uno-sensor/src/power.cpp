@@ -12,8 +12,18 @@ extern "C" uint64_t esp_rtc_get_time_us(void);
 RTC_DATA_ATTR static uint32_t wakeCount = 0;
 RTC_DATA_ATTR static uint32_t previousAwake = 0;
 RTC_DATA_ATTR static uint64_t coldUs = 0;
+RTC_DATA_ATTR static uint64_t sleepStartUs = 0;
+RTC_DATA_ATTR static uint32_t previousRequested = 0;
+RTC_DATA_ATTR static uint32_t previousIdle = 0;
 static const char *cause = "cold";
 static uint32_t cycleStart = 0;
+
+static void logCycle(uint32_t slept) {
+  Serial.printf("[power] strategy=%d wake=%s awake_ms=%lu sleep_ms=%lu wake_count=%lu requested_ms=%lu idle_ms=%lu\n",
+                LP_STRATEGY, cause, (unsigned long)previousAwake,
+                (unsigned long)slept, (unsigned long)wakeCount,
+                (unsigned long)previousRequested, (unsigned long)previousIdle);
+}
 
 void powerBegin() {
   auto wake = esp_sleep_get_wakeup_cause();
@@ -30,10 +40,15 @@ void powerBegin() {
     coldUs = esp_rtc_get_time_us();
     wakeCount = 0;
     previousAwake = 0;
+    sleepStartUs = 0;
+    previousRequested = 0;
+    previousIdle = 0;
   }
 #ifdef LOW_POWER
   setCpuFrequencyMhz(80);
   rtc_gpio_deinit((gpio_num_t)PIN_PIR);
+  logCycle(sleepStartUs ? (esp_rtc_get_time_us() - sleepStartUs) / 1000 : 0);
+  cycleStart = millis();
 #endif
 }
 
@@ -69,10 +84,12 @@ void powerWait(uint32_t interval) {
   // PIR modules hold their output high for seconds after motion; arming a
   // level wake while it is high would wake the board again immediately.
   bool armPirWake = digitalRead(PIN_PIR) == LOW;
-  previousAwake = millis() - cycleStart;
-  Serial.printf("[power] strategy=%d wake=%s awake_ms=%lu sleep_ms=%lu wake_count=%lu\n",
-                LP_STRATEGY, cause, (unsigned long)previousAwake,
-                (unsigned long)interval, (unsigned long)wakeCount);
+  uint32_t requested = interval;
+#if LP_STRATEGY != 1
+  if (!armPirWake && requested > 5000) {
+    requested = 5000;
+  }
+#endif
 #if LP_STRATEGY == 3
   if (armPirWake) {
     rtc_gpio_init((gpio_num_t)PIN_PIR);
@@ -80,25 +97,49 @@ void powerWait(uint32_t interval) {
     rtc_gpio_pulldown_en((gpio_num_t)PIN_PIR);
     rtc_gpio_pullup_dis((gpio_num_t)PIN_PIR);
     esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_PIR, 1);
+  } else {
+    esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_EXT0);
   }
-  esp_sleep_enable_timer_wakeup((uint64_t)interval * 1000);
+  esp_sleep_enable_timer_wakeup((uint64_t)requested * 1000);
   Serial.flush();
+  previousAwake = millis() - cycleStart;
+  previousRequested = requested;
+  previousIdle = 0;
+  sleepStartUs = esp_rtc_get_time_us();
   esp_deep_sleep_start();
 #elif LP_STRATEGY == 2
+  radioEnd();
   if (armPirWake) {
     gpio_wakeup_enable((gpio_num_t)PIN_PIR, GPIO_INTR_HIGH_LEVEL);
     esp_sleep_enable_gpio_wakeup();
   } else {
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO);
   }
-  esp_sleep_enable_timer_wakeup((uint64_t)interval * 1000);
+  esp_sleep_enable_timer_wakeup((uint64_t)requested * 1000);
   Serial.flush();
-  esp_light_sleep_start();
+  previousAwake = millis() - cycleStart;
+  previousRequested = requested;
+  previousIdle = 0;
+  sleepStartUs = esp_rtc_get_time_us();
+  esp_err_t result = esp_light_sleep_start();
+  uint32_t slept = (esp_rtc_get_time_us() - sleepStartUs) / 1000;
+  if (result != ESP_OK) {
+    Serial.printf("[power] light sleep error=%d\n", result);
+  }
   cause = esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_GPIO ? "pir" : "timer";
-#else
-  delay(interval);
-#endif
   cycleStart = millis();
+  logCycle(slept);
+  radioBegin();
+#else
+  previousAwake = millis() - cycleStart;
+  previousRequested = requested;
+  uint32_t idleStart = millis();
+  delay(requested);
+  previousIdle = millis() - idleStart;
+  cause = "timer";
+  cycleStart = millis();
+  logCycle(0);
+#endif
 #else
   delay(interval);
 #endif

@@ -36,3 +36,11 @@ def test_log_cli(tmp_path):
     result = subprocess.run([sys.executable, "research/topic10-low-power/scripts/parse_power_log.py", str(log), "--i-active-ma", "80", "--i-sleep-ua", "1000"], capture_output=True, text=True, check=True)
     assert "effective_duty=10.00%" in result.stdout
     assert "estimated_I_avg_mA=8.900" in result.stdout
+
+
+def test_actual_sleep_and_idle():
+    rows = parse(["[power] strategy=3 wake=pir awake_ms=100 sleep_ms=200 wake_count=1 requested_ms=60000 idle_ms=0",
+                  "[power] strategy=1 wake=timer awake_ms=100 sleep_ms=0 wake_count=1 requested_ms=900 idle_ms=900",
+                  "[power] strategy=1 wake=timer awake_ms=100 sleep_ms=900 wake_count=2"])
+    assert summarize(rows[3])["duty"] == pytest.approx(1 / 3)
+    assert summarize(rows[1])["duty"] == 1

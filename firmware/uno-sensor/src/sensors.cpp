@@ -3,10 +3,16 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <DHT20.h>
+#include <esp_sleep.h>
 
+extern "C" uint64_t esp_rtc_get_time_us(void);
+RTC_DATA_ATTR static uint64_t lastMeasurementUs = 0;
 static DHT20 dht;
 
 void sensorsBegin() {
+  if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
+    lastMeasurementUs = 0;
+  }
   Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
   dht.begin();
   analogReadResolution(12);
@@ -14,11 +20,22 @@ void sensorsBegin() {
 }
 
 void sensorsRead(TelemetryPacket &packet) {
-  // DHT20's read guard also applies after each deep-sleep reboot.
-  if (millis() < 1000) {
-    delay(1000 - millis());
+  uint64_t now = esp_rtc_get_time_us();
+  uint64_t elapsed = lastMeasurementUs ? now - lastMeasurementUs : (uint64_t)millis() * 1000;
+  if (elapsed < 100000) {
+    delay((100000 - elapsed + 999) / 1000);
   }
-  if (dht.read() == DHT20_OK) {
+  bool measured = dht.requestData() == DHT20_OK;
+  if (measured) {
+    delay(80);
+    uint32_t start = millis();
+    while (dht.isMeasuring() && millis() - start < 1000) {
+      delay(1);
+    }
+    measured = millis() - start < 1000 && dht.readData() > 0 && dht.convert() == DHT20_OK;
+  }
+  if (measured) {
+    lastMeasurementUs = esp_rtc_get_time_us();
     packet.temperature = dht.getTemperature();
     packet.humidity = dht.getHumidity();
     if (isfinite(packet.temperature) && isfinite(packet.humidity) &&
