@@ -1,3 +1,5 @@
+"""Configure gateway test fixtures and import paths."""
+
 import sys
 from pathlib import Path
 
@@ -9,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 @pytest.fixture
 def client(tmp_path, monkeypatch):
+    """Create a test client backed by a temporary database."""
     monkeypatch.setenv('SQLITE_PATH', str(tmp_path / 'test.db'))
     monkeypatch.setenv('COREIOT_HOST', '')
     monkeypatch.setenv('TB_LOCAL_HOST', '')
