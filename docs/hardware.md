@@ -8,30 +8,47 @@
 | Light sensor | [ ] |
 | PIR | [ ] |
 | LCD 1602 (I2C) | [ ] |
-| RGB LED | [ ] |
-| Mini fan + driver circuit | [ ] |
-| USB switch/relay | [ ] |
+| RGB LED module (WS2812) | [ ] |
+| Mini fan module (with driver) | [ ] |
+| USB power meter / INA219 (Topic 10 measurements) | [ ] |
 | Cables | [ ] |
 
-## To verify
-| Item | Status |
+## Board facts (verified from the official OhStem board package)
+
+Source: `ohstem_esp32-2.0.11/variants/yolo_uno/pins_arduino.h` and `boards.txt` in [AITT-VN/ohstem_arduino_board](https://github.com/AITT-VN/ohstem_arduino_board), vendored in `firmware/common/variants/yolo_uno/`.
+
+| Item | Value |
 |---|---|
-| Real flash size per board (4 MB vs 16 MB; OhStem docs conflict) | TO VERIFY week 11 |
-| Board definition for PlatformIO | TO VERIFY |
-| Module versions and voltage (3.3 / 5 V) | TO VERIFY |
-| Fan voltage/current | TO VERIFY |
-| Pin map | TBD |
+| MCU | ESP32-S3, 240 MHz |
+| Flash in board definition | 4 MB (newer boards ship 16 MB; the 4 MB partition table works on both) |
+| USB | native USB (VID 0x303A / PID 0x1001) |
+| I2C | SDA = A4 = GPIO11, SCL = A5 = GPIO12 (also on the Grove I2C ports) |
+| On-board LED | D13 = GPIO48 |
+| On-board RGB (WS2812) | GPIO45 |
+| Arduino pins | D0 44, D1 43, D2 5, D3 6, D4 7, D5 8, D6 9, D7 10, D8 17, D9 18, D10 21, D11 38, D12 47, D13 48; A0 1, A1 2, A2 3, A3 4, A4 11, A5 12 |
 
-Safety: never drive the fan directly from a GPIO; no mains (220 V) relay in the prototype.
+TO VERIFY on the real boards: flash size (`esptool.py flash_id`), module supply voltage (3.3 V vs 5 V), fan current.
 
-## Pin map
-| Function | Board | Pin |
-|---|---|---|
-| DHT20 SDA | UNO #1 | TBD |
-| DHT20 SCL | UNO #1 | TBD |
-| Light sensor | UNO #1 | TBD |
-| PIR | UNO #1 | TBD |
-| LCD SDA | UNO #2 | TBD |
-| LCD SCL | UNO #2 | TBD |
-| RGB LED | UNO #2 | TBD |
-| Fan driver | UNO #2 | TBD |
+Safety: never drive the fan directly from a GPIO; use the fan module's driver (or a logic-level MOSFET + flyback diode). No mains (220 V) relay in the prototype.
+
+## Wiring
+
+Pins are defined in `firmware/common/pins.h`. Every module also needs its GND to the board GND and its VCC to the supply printed on the module.
+
+### UNO #1 - sensor node
+
+| Module | Module pin | Yolo UNO pin | GPIO | Notes |
+|---|---|---|---|---|
+| DHT20 | SDA / SCL | I2C port (A4 / A5) | 11 / 12 | address 0x38 |
+| Light sensor | OUT (analog) | A0 | 1 | ADC1, works while the radio is on |
+| PIR | OUT | D2 | 5 | RTC-capable: wakes the board from deep sleep (Topic 10) |
+| Battery divider (optional, Topic 10) | midpoint of 2 x 100 k divider | A1 | 2 | only when `BATTERY_ADC_PIN` is defined |
+
+### UNO #2 - control node
+
+| Module | Module pin | Yolo UNO pin | GPIO | Notes |
+|---|---|---|---|---|
+| LCD 1602 (I2C backpack) | SDA / SCL | I2C port (A4 / A5) | 11 / 12 | address auto-detected: 0x27, 0x3F or 0x21 |
+| Fan module | IN / PWM | D3 | 6 | through the module's driver; fan power from 5 V, not from the pin |
+| RGB LED module ("classroom light") | DIN | D4 | 7 | WS2812, 4 pixels |
+| Status | on-board RGB | - | 45 | green ok, blue no gateway, red stale data, purple OTA |
