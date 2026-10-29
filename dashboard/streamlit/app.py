@@ -122,12 +122,18 @@ def timeline_figure(frame, start, end):
             hovertemplate="%{y}<br>%{customdata[0]} · %{customdata[1]}<br>"
                           "%{customdata[2]} → %{customdata[3]}<br>value %{customdata[4]}<extra></extra>",
         ))
+    # Zoom to where events actually are, but never past the selected window.
+    first = frame["start_ts"].min()
+    span = max(now - first, pd.Timedelta(minutes=10))
+    left = first - span * 0.05
+    if start is not None:
+        left = max(left, pd.Timestamp(start))
     fig.update_layout(
         barmode="overlay",
         height=90 + 46 * max(1, frame["type"].nunique()),
         margin=dict(l=10, r=10, t=10, b=10),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0),
-        xaxis=dict(type="date", range=[start or frame["start_ts"].min(), end], showgrid=True),
+        xaxis=dict(type="date", range=[left, now], showgrid=True),
         yaxis=dict(title=None, categoryorder="category descending"),
     )
     return fig
