@@ -1,6 +1,7 @@
-# Major versions only; exact pins are decided when the environment is created.
-scikit-learn~=1.5
-pandas~=2.0
-numpy~=1.26
-joblib~=1.4
-# TBD (T05): training framework for TinyML (tensorflow vs alternatives) - not decided.
+tensorflow~=2.21.0
+scikit-learn~=1.9.1
+pandas~=2.3.3
+numpy>=1.26,<2
+joblib~=1.6.0
+pyserial~=3.5
+pytest>=8,<10
