@@ -1,0 +1,91 @@
+{
+  "ruleChain": {
+    "name": "Smart Classroom Temperature",
+    "type": "CORE",
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": "Create at 32 C; clear at 30 C. No RPC."
+    }
+  },
+  "metadata": {
+    "firstNodeIndex": 0,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Temperature >= 32",
+        "debugMode": false,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return msgType === 'POST_TELEMETRY_REQUEST' && msg.temperature != null && Number(msg.temperature) >= 32;"
+        },
+        "additionalInfo": {
+          "layoutX": 100,
+          "layoutY": 100
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "Create High Temperature",
+        "debugMode": false,
+        "configuration": {
+          "alarmType": "High Temperature",
+          "severity": "WARNING",
+          "propagate": false,
+          "alarmDetailsBuildJs": "return {temperature: msg.temperature};",
+          "scriptLang": "JS"
+        },
+        "additionalInfo": {
+          "layoutX": 400,
+          "layoutY": 100
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "Temperature <= 30",
+        "debugMode": false,
+        "configuration": {
+          "scriptLang": "JS",
+          "jsScript": "return msgType === 'POST_TELEMETRY_REQUEST' && msg.temperature != null && Number(msg.temperature) <= 30;"
+        },
+        "additionalInfo": {
+          "layoutX": 400,
+          "layoutY": 100
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "Clear High Temperature",
+        "debugMode": false,
+        "configuration": {
+          "alarmType": "High Temperature",
+          "alarmDetailsBuildJs": "return {temperature: msg.temperature};",
+          "scriptLang": "JS"
+        },
+        "additionalInfo": {
+          "layoutX": 700,
+          "layoutY": 100
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 1,
+        "type": "True"
+      },
+      {
+        "fromIndex": 0,
+        "toIndex": 2,
+        "type": "False"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "True"
+      }
+    ],
+    "ruleChainConnections": []
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "dataset": "SYNTHETIC",
+  "seed": 42,
+  "sessions": [
+    [
+      "SYNTHETIC_14.csv",
+      "SYNTHETIC_16.csv",
+      "SYNTHETIC_01.csv",
+      "SYNTHETIC_12.csv",
+      "SYNTHETIC_21.csv",
+      "SYNTHETIC_06.csv",
+      "SYNTHETIC_09.csv",
+      "SYNTHETIC_02.csv",
+      "SYNTHETIC_22.csv",
+      "SYNTHETIC_04.csv",
+      "SYNTHETIC_19.csv",
+      "SYNTHETIC_07.csv",
+      "SYNTHETIC_08.csv",
+      "SYNTHETIC_00.csv",
+      "SYNTHETIC_03.csv",
+      "SYNTHETIC_20.csv"
+    ],
+    [
+      "SYNTHETIC_13.csv",
+      "SYNTHETIC_10.csv",
+      "SYNTHETIC_17.csv",
+      "SYNTHETIC_11.csv"
+    ],
+    [
+      "SYNTHETIC_15.csv",
+      "SYNTHETIC_05.csv",
+      "SYNTHETIC_18.csv",
+      "SYNTHETIC_23.csv"
+    ]
+  ],
+  "mean": [
+    27.757600784301758,
+    58.50061798095703,
+    0.3844957947731018,
+    0.03998638316988945,
+    0.1994016319513321,
+    0.002906310372054577
+  ],
+  "std": [
+    2.0457684993743896,
+    5.451918125152588,
+    0.12656846642494202,
+    0.009658644907176495,
+    0.21534684300422668,
+    0.020010778680443764
+  ],
+  "ops": [
+    "FULLY_CONNECTED",
+    "SOFTMAX"
+  ],
+  "float": {
+    "accuracy": 0.760989010989011,
+    "macro_f1": 0.733450049239523,
+    "confusion_matrix": [
+      [
+        80,
+        11
+      ],
+      [
+        76,
+        197
+      ]
+    ]
+  },
+  "int8": {
+    "accuracy": 0.7554945054945055,
+    "macro_f1": 0.7283832616478441,
+    "confusion_matrix": [
+      [
+        80,
+        11
+      ],
+      [
+        78,
+        195
+      ]
+    ]
+  }
+}

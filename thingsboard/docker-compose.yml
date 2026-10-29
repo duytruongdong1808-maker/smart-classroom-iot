@@ -1,34 +1,34 @@
-# UNVERIFIED skeleton based on the official ThingsBoard CE single-node (PostgreSQL) layout.
-# TO VERIFY: image tag, env vars and volume paths against the official docs before use.
-# Passwords come from env vars (see .env.example); no values here.
+﻿# ThingsBoard CE single-node PostgreSQL layout: https://thingsboard.io/docs/installation/docker-windows/
 services:
   postgres:
-    image: postgres:16
+    image: postgres:18
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${TB_POSTGRES_DB}
-      POSTGRES_USER: ${TB_POSTGRES_USER}
-      POSTGRES_PASSWORD: ${TB_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${TB_POSTGRES_DB:?Set TB_POSTGRES_DB}
+      POSTGRES_USER: ${TB_POSTGRES_USER:?Set TB_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${TB_POSTGRES_PASSWORD:?Set TB_POSTGRES_PASSWORD}
     volumes:
-      - tb-postgres-data:/var/lib/postgresql/data
-
-  thingsboard:
-    image: thingsboard/tb-postgres:TBD-tag   # TO VERIFY
+      - tb-postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+  thingsboard-ce:
+    image: thingsboard/tb-node:4.3.1.8
     restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     ports:
-      - "8080:9090"     # web UI (TO VERIFY)
-      - "1883:1883"     # MQTT (TO VERIFY)
+      - "8080:9090"
+      - "1884:1883"
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${TB_POSTGRES_DB}
-      SPRING_DATASOURCE_USERNAME: ${TB_POSTGRES_USER}
-      SPRING_DATASOURCE_PASSWORD: ${TB_POSTGRES_PASSWORD}
-    volumes:
-      - tb-data:/data
-      - tb-logs:/var/log/thingsboard
-
+      TB_SERVICE_ID: tb-ce-node
+      SERVER_PORT: 9090
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${TB_POSTGRES_DB:?Set TB_POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${TB_POSTGRES_USER:?Set TB_POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${TB_POSTGRES_PASSWORD:?Set TB_POSTGRES_PASSWORD}
 volumes:
   tb-postgres-data:
-  tb-data:
-  tb-logs:
