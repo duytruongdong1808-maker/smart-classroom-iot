@@ -1,4 +1,5 @@
-# Avoid building the large interpreter when the exported model is unavailable.
+# Skip the large interpreter when the exported model is unavailable.
+# Keep it enabled for real models and the forced compile check.
 Import("env")
 import os
 import re
