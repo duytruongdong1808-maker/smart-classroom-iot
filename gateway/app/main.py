@@ -1,0 +1,109 @@
+import asyncio
+import time
+from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.staticfiles import StaticFiles
+from . import config
+from .storage import Storage, now
+from .commands import Telemetry, State, Ack, Command, queue, deliver, expire, acknowledge
+from .alerts import Alerts
+from .mqtt_bridge import core_bridge
+from .tb_forwarder import local_bridge
+
+@asynccontextmanager
+async def lifespan(app):
+    app.state.db = Storage()
+    app.state.started = time.monotonic()
+    app.state.alerts = Alerts(app.state.db)
+    loop = asyncio.get_running_loop()
+    app.state.loop = loop
+    app.state.core = core_bridge(app.state.db, loop)
+    app.state.local = local_bridge(app.state.db, loop)
+    async def maintenance():
+        while True:
+            expire(app.state.db); app.state.core.check_results(); app.state.alerts.check_offline()
+            await asyncio.sleep(.2)
+    task = asyncio.create_task(maintenance())
+    yield
+    task.cancel()
+    try: await task
+    except asyncio.CancelledError: pass
+    if app.state.alerts.tasks: await asyncio.gather(*app.state.alerts.tasks, return_exceptions=True)
+    app.state.core.stop(); app.state.local.stop()
+
+app = FastAPI(lifespan=lifespan)
+
+def publish(data):
+    for bridge in (app.state.core, app.state.local): bridge.publish('v1/devices/me/telemetry', data)
+
+@app.post('/api/telemetry')
+def telemetry(item: Telemetry):
+    data = app.state.db.telemetry(item.model_dump())
+    if not data: return {'ok': True, 'duplicate': True}
+    data['proto_version'] = 1
+    publish(data)
+    # Alert scheduling must happen on the event loop.
+    app.state.loop.call_soon_threadsafe(app.state.alerts.telemetry, data)
+    return {'ok': True}
+
+@app.post('/api/state')
+def state(item: State):
+    data = item.model_dump()
+    app.state.db.insert('device_state', {**data, 'reported_at': now()})
+    app.state.loop.call_soon_threadsafe(app.state.alerts.state)
+    publish(data)
+    attrs = {k: data[k] for k in ('fw_version','ip','fan_on_c','fan_off_c','light_off_timeout_s')}
+    for bridge in (app.state.core, app.state.local): bridge.attributes(attrs)
+    expire(app.state.db)
+    return {'ok': True, 'commands': deliver(app.state.db)}
+
+@app.post('/api/ack')
+def ack(item: Ack):
+    if not app.state.db.command(item.command_id): raise HTTPException(404, 'Command not found')
+    acknowledge(app.state.db, item)
+    return {'ok': True}
+
+@app.get('/api/devices/latest')
+def latest():
+    db = app.state.db
+    with db.connect() as c:
+        row = c.execute('SELECT * FROM device_state ORDER BY id DESC LIMIT 1').fetchone()
+    seen = row['reported_at'] if row else None
+    online = bool(seen and (datetime.now(timezone.utc)-datetime.fromisoformat(seen.replace('Z','+00:00'))).total_seconds() <= 10)
+    tele = db.rows('telemetry')
+    return {'telemetry': tele[0] if tele else None, 'state': db.convert('device_state', row) if row else None, 'online': online, 'last_seen_at': seen}
+
+@app.get('/api/telemetry')
+def telemetry_list(limit: int = Query(60, ge=1, le=1000)):
+    return {'items': app.state.db.rows('telemetry', limit)}
+
+@app.post('/api/commands', status_code=202)
+def command(item: Command):
+    return {'command_id': queue(app.state.db, item), 'status': 'pending'}
+
+@app.get('/api/commands')
+def command_list(limit: int = Query(50, ge=1, le=1000)):
+    return {'items': app.state.db.rows('commands', limit)}
+
+@app.get('/api/commands/{command_id}')
+def command_get(command_id: str):
+    row = app.state.db.command(command_id)
+    if not row: raise HTTPException(404, 'Command not found')
+    return row
+
+@app.get('/api/alerts')
+def alert_list(limit: int = Query(20, ge=1, le=1000)):
+    return {'items': app.state.db.rows('alerts', limit)}
+
+@app.get('/api/health')
+def health():
+    try:
+        with app.state.db.connect() as c: c.execute('SELECT 1').fetchone()
+        ok = True
+    except Exception: ok = False
+    return {'status':'ok', 'uptime_s': time.monotonic()-app.state.started, 'mqtt_connected': app.state.core.connected, 'db_ok': ok, 'version':'1.0.0', 'duplicates_dropped': app.state.db.duplicates}
+
+# Mount only a complete UI, after all API routes.
+ui = config.ROOT / 'gateway' / 'ui'
+if (ui / 'index.html').is_file(): app.mount('/', StaticFiles(directory=ui, html=True), name='ui')
