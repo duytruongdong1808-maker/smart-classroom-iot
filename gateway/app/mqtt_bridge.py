@@ -1,0 +1,78 @@
+import json
+import logging
+import paho.mqtt.client as mqtt
+from .config import setting, configured
+from .commands import Command, queue
+
+log = logging.getLogger(__name__)
+ALLOWED = {'set_mode', 'set_temperature_threshold', 'set_automation_policy'}
+
+class Bridge:
+    def __init__(self, db, loop, host, port, token, rpc=False):
+        self.db, self.loop, self.rpc = db, loop, rpc
+        self.pending = {}
+        self.connected = False
+        self.client = None
+        self.last_attributes = None
+        if not (configured(host) and configured(token)): return
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+        self.client.username_pw_set(token)
+        self.client.reconnect_delay_set(min_delay=1, max_delay=60)
+        self.client.on_connect = self.on_connect
+        self.client.on_disconnect = self.on_disconnect
+        self.client.on_message = self.on_message
+        try:
+            self.client.connect_async(host, int(port), 60)
+            self.client.loop_start()
+        except Exception:
+            log.exception('MQTT setup failed')
+
+    def on_connect(self, client, userdata, flags, reason_code, properties):
+        self.connected = not reason_code.is_failure
+        if self.connected and self.rpc: client.subscribe('v1/devices/me/rpc/request/+')
+        if self.connected and self.last_attributes is not None:
+            self.publish('v1/devices/me/attributes', self.last_attributes)
+
+    def on_disconnect(self, client, userdata, disconnect_flags, reason_code, properties):
+        self.connected = False
+
+    def on_message(self, client, userdata, msg):
+        self.loop.call_soon_threadsafe(self.handle_rpc, msg.topic.rsplit('/', 1)[-1], msg.payload)
+
+    def publish(self, topic, data):
+        if self.client and self.connected:
+            self.client.publish(topic, json.dumps(data, allow_nan=False))
+
+    def attributes(self, data):
+        if data != self.last_attributes:
+            self.last_attributes = dict(data)
+            self.publish('v1/devices/me/attributes', data)
+
+    def handle_rpc(self, rpc_id, payload):
+        try:
+            request = json.loads(payload)
+            if request.get('method') not in ALLOWED:
+                self.response(rpc_id, {'error': 'FORBIDDEN'}); return
+            command = Command(type=request['method'], params=request.get('params', {}), source='coreiot')
+            cid = queue(self.db, command)
+            self.pending[cid] = rpc_id
+        except (ValueError, TypeError, KeyError, AttributeError):
+            self.response(rpc_id, {'error': 'INVALID_PARAM'})
+
+    def response(self, rpc_id, data):
+        self.publish('v1/devices/me/rpc/response/' + rpc_id, data)
+
+    def check_results(self):
+        for cid, rpc_id in list(self.pending.items()):
+            row = self.db.command(cid)
+            if row and row['status'] in ('applied', 'rejected', 'timeout') and self.connected:
+                self.response(rpc_id, row)
+                del self.pending[cid]
+
+    def stop(self):
+        if self.client:
+            self.client.disconnect()
+            self.client.loop_stop()
+
+def core_bridge(db, loop):
+    return Bridge(db, loop, setting('COREIOT_HOST'), setting('COREIOT_MQTT_PORT', '1883'), setting('COREIOT_DEVICE_TOKEN'), True)
