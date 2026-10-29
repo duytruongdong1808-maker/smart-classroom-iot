@@ -8,9 +8,14 @@
 #include "secrets.example.h"
 #endif
 
+// Both queues hold 12 items; each item has a 20-byte path and 2048-byte body.
+static constexpr size_t QUEUE_CAPACITY = 12;
+static constexpr size_t ITEM_PATH_SIZE = 20;
+static constexpr size_t ITEM_BODY_SIZE = 2048;
+
 struct Item {
-  char path[20];
-  char body[2048];
+  char path[ITEM_PATH_SIZE];
+  char body[ITEM_BODY_SIZE];
 };
 
 static QueueHandle_t outbound;
@@ -61,14 +66,20 @@ static void queueCommands(const String &response) {
   if (deserializeJson(document, response)) {
     return;
   }
+  bool full = false;
   for (JsonObject command : document["commands"].as<JsonArray>()) {
+    if (full) {
+      Serial.printf("[gw] command queue full, dropped id=%s\n", command["command_id"] | "");
+      continue;
+    }
     Item incoming = {};
     String json;
     serializeJson(command, json);
     if (json.length() < sizeof(incoming.body)) {
       strlcpy(incoming.body, json.c_str(), sizeof(incoming.body));
       if (xQueueSend(commands, &incoming, 0) != pdTRUE) {
-        Serial.println("[gw] command queue full");
+        full = true;
+        Serial.printf("[gw] command queue full, dropped id=%s\n", command["command_id"] | "");
       }
     }
   }
@@ -107,7 +118,7 @@ static void worker(void *) {
 }
 
 void gatewayBegin() {
-  outbound = xQueueCreate(12, sizeof(Item));
-  commands = xQueueCreate(12, sizeof(Item));
+  outbound = xQueueCreate(QUEUE_CAPACITY, sizeof(Item));
+  commands = xQueueCreate(QUEUE_CAPACITY, sizeof(Item));
   xTaskCreatePinnedToCore(worker, "gateway", 8192, nullptr, 1, nullptr, 0);
 }

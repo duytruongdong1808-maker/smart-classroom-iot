@@ -14,6 +14,9 @@ struct Received {
 };
 
 static QueueHandle_t rxQueue;
+static QueueHandle_t configQueue;
+static SemaphoreHandle_t configMutex;
+static TaskHandle_t configTask;
 static TelemetryPacket latest = {};
 static uint8_t sensorMac[6];
 static uint8_t configMac[6];
@@ -24,6 +27,7 @@ static bool sensorExpired = true;
 static uint32_t receivedAt;
 static uint32_t rxCount;
 static uint32_t lostCount;
+static uint32_t dupCount;
 static uint32_t lastSeq;
 static uint32_t lastUptime;
 static uint32_t configSeq;
@@ -103,32 +107,51 @@ void espnowTelemetryJson(JsonObject object, const TelemetryPacket &packet) {
   object["awake_ms"] = packet.awake_ms;
 }
 
-static void sendConfig() {
-  if (!pendingInterval || !configHasMac) {
-    return;
+static void queueConfigSender(const uint8_t *mac) {
+  if (xQueueSend(configQueue, mac, 0) == pdTRUE) {
+    xTaskNotifyGive(configTask);
   }
-  esp_now_peer_info_t peer = {};
-  memcpy(peer.peer_addr, configMac, 6);
-  peer.channel = 0;
-  peer.encrypt = false;
-  if (!esp_now_is_peer_exist(configMac) && esp_now_add_peer(&peer) != ESP_OK) {
-    Serial.println("[espnow] peer add failed");
-    return;
+}
+
+static void configSender(void *) {
+  uint8_t mac[6];
+  for (;;) {
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    while (xQueueReceive(configQueue, mac, 0) == pdTRUE) {
+      xSemaphoreTake(configMutex, portMAX_DELAY);
+      if (pendingInterval && !configHasMac) {
+        memcpy(configMac, mac, 6);
+        configHasMac = true;
+      }
+      if (pendingInterval && configHasMac && memcmp(configMac, mac, 6) == 0) {
+        esp_now_peer_info_t peer = {};
+        memcpy(peer.peer_addr, configMac, 6);
+        peer.channel = 0;
+        peer.encrypt = false;
+        if (!esp_now_is_peer_exist(configMac) && esp_now_add_peer(&peer) != ESP_OK) {
+          Serial.println("[espnow] peer add failed");
+        } else {
+          ConfigPacket packet = {MSG_CONFIG, PROTO_VERSION, configSeq, pendingInterval};
+          int result = esp_now_send(configMac, (uint8_t *)&packet, sizeof(packet));
+          Serial.printf("[espnow] config seq=%lu interval=%lu result=%d\n",
+                        (unsigned long)configSeq, (unsigned long)pendingInterval, result);
+        }
+      }
+      xSemaphoreGive(configMutex);
+    }
   }
-  ConfigPacket packet = {MSG_CONFIG, PROTO_VERSION, configSeq, pendingInterval};
-  int result = esp_now_send(configMac, (uint8_t *)&packet, sizeof(packet));
-  Serial.printf("[espnow] config seq=%lu interval=%lu result=%d\n",
-                (unsigned long)configSeq, (unsigned long)pendingInterval, result);
 }
 
 void espnowSetInterval(uint32_t interval) {
+  xSemaphoreTake(configMutex, portMAX_DELAY);
   pendingInterval = interval;
   ++configSeq;
   configHasMac = haveTelemetry;
   if (configHasMac) {
     memcpy(configMac, sensorMac, 6);
+    queueConfigSender(configMac);
   }
-  sendConfig();
+  xSemaphoreGive(configMutex);
 }
 
 static void onReceive(const uint8_t *mac, const uint8_t *data, int len) {
@@ -142,11 +165,15 @@ static void onReceive(const uint8_t *mac, const uint8_t *data, int len) {
   }
   memcpy(received.mac, mac, 6);
   received.at = millis();
+  queueConfigSender(mac);
   xQueueSend(rxQueue, &received, 0);
 }
 
 void espnowBegin() {
   rxQueue = xQueueCreate(16, sizeof(Received));
+  configQueue = xQueueCreate(16, 6);
+  configMutex = xSemaphoreCreateMutex();
+  xTaskCreate(configSender, "configSender", 4096, nullptr, 3, &configTask);
   if (esp_now_init() == ESP_OK) {
     esp_now_register_recv_cb(onReceive);
     Serial.println("[espnow] ready");
@@ -162,7 +189,13 @@ void espnowProcess() {
     if (haveSeq && received.packet.sample_uptime_ms < lastUptime) {
       haveSeq = false;
     }
-    if (haveSeq && received.packet.sequence > lastSeq && received.packet.sequence - lastSeq > 1) {
+    if (haveSeq && received.packet.sequence <= lastSeq) {
+      ++dupCount;
+      Serial.printf("[espnow] dup seq=%lu count=%lu\n",
+                    (unsigned long)received.packet.sequence, (unsigned long)dupCount);
+      continue;
+    }
+    if (haveSeq && received.packet.sequence - lastSeq > 1) {
       lostCount += received.packet.sequence - lastSeq - 1;
     }
     if (!haveSeq || received.packet.sequence > lastSeq) {
@@ -179,18 +212,16 @@ void espnowProcess() {
     if (latest.pir || ((latest.flags & TF_TINYML_VALID) && latest.tinyml_prediction == TINYML_ACTIVE)) {
       controlObserveOccupancy(receivedAt);
     }
-    if (pendingInterval && !configHasMac) {
-      memcpy(configMac, received.mac, 6);
-      configHasMac = true;
+    xSemaphoreTake(configMutex, portMAX_DELAY);
+    bool confirmed = pendingInterval && configHasMac &&
+                     memcmp(configMac, received.mac, 6) == 0 &&
+                     latest.sampling_interval_ms == pendingInterval;
+    if (confirmed) {
+      pendingInterval = 0;
     }
-    if (pendingInterval && memcmp(configMac, received.mac, 6) == 0) {
-      if (latest.sampling_interval_ms == pendingInterval) {
-        pendingInterval = 0;
-        Serial.println("[espnow] config confirmed");
-      } else {
-        // The sleeping sensor listens only briefly after sending telemetry.
-        sendConfig();
-      }
+    xSemaphoreGive(configMutex);
+    if (confirmed) {
+      Serial.println("[espnow] config confirmed");
     }
     JsonDocument document;
     espnowTelemetryJson(document.to<JsonObject>(), latest);
