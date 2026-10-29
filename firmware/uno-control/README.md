@@ -35,7 +35,7 @@ Both OTA paths use the configured token and reboot on success. Do not use the ex
 ## Behavior and modules
 
 - `src/main.cpp` wires setup and the main loop together.
-- `src/espnow_rx.cpp` owns packet reception, telemetry JSON, loss counts and pending configuration retries. The callback copies packets into a bounded queue; the main loop processes them. A decreasing sender uptime resets gap tracking.
+- `src/espnow_rx.cpp` owns packet reception, telemetry JSON, loss counts and pending configuration retries. The callback queues packets for the main loop and notifies a priority 3 configuration sender task with the sender MAC. The task retries pending configuration promptly during the sensor receive window; shared pending configuration is protected by a mutex. A decreasing sender uptime resets sequence tracking; duplicate or older packets are counted and ignored for telemetry while still triggering configuration retries.
 - `src/control.cpp` owns AUTO/MANUAL logic, NVS settings, command validation and the 16-entry in-memory ACK cache.
 - `src/outputs.cpp` drives the fan, classroom light, status LED and LCD.
 - `src/web_ui.cpp` serves the local API and `include/web_page.h` contains the embedded page. Local commands are passed to the control loop.
@@ -52,7 +52,7 @@ The built-in synchronous `WebServer` and `ArduinoOTA` libraries run in a separat
 
 ## Logs and verification
 
-At 115200 baud, `[boot] FW_VERSION=...`, `[wifi] ...`, `[espnow] rx seq=... lost=...`, `[espnow] config ...`, `[cmd] id=... type=... -> ...`, `[gw] /api/state ok ...ms`, and `[ota] ...` provide evidence of startup, packet loss, command results, gateway request time and OTA progress. Queue overflow is logged for the gateway; the ESP-NOW receive queue may drop packets under load.
+At 115200 baud, `[boot] FW_VERSION=...`, `[wifi] ...`, `[espnow] rx seq=... lost=...`, `[espnow] dup seq=... count=...`, `[espnow] config ...`, `[cmd] id=... type=... -> ...`, `[gw] /api/state ok ...ms`, and `[ota] ...` provide evidence of startup, packet loss, command results, gateway request time and OTA progress. The duplicate count appears only in serial logs. Gateway command queue overflow logs `[gw] command queue full, dropped id=...` for each dropped command; the ESP-NOW receive queue may drop packets under load.
 
 Build both environments with:
 
