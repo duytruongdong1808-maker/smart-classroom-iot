@@ -1,6 +1,15 @@
-# coreiot
+﻿# CoreIOT cloud artifacts (T11/T12/T13)
 
-- Owner: Member 2
-- Tech code: T11, T12, T13
-- Purpose: Exported CoreIOT dashboards and rule chains (secrets stripped).
-- Status: not started
+The rule chain raises a `High Temperature` warning on telemetry at or above 32 C and clears it at or below 30 C. The dashboard describes time-series, latest telemetry, state and policy control widgets. The chain issues no RPC. Dashboard controls are restricted to `set_mode`, `set_temperature_threshold`, and `set_automation_policy`; UNO #2 remains the final state authority. These JSON exports are hand-written against the ThingsBoard 3.x export schema. They have **not** been imported into CoreIOT or tested with real hardware. Widget aliases, RPC settings and node configuration may need adjustment to match the deployed CoreIOT version before use.
+
+## Import and connect
+
+1. Sign into the CoreIOT tenant, create a device profile for the classroom, and create one device with that profile. Keep the standard telemetry processing root rule chain; configure this profile's default rule chain or add a rule-chain node from the root's telemetry path to the imported chain. Ensure the normal save-timeseries path stays connected.
+2. In Rule chains, use Import rule chain and select `rulechains/smart_classroom_rulechain.json`. Inspect all nodes and True/False links; test temperatures 32, 31, and 30 C and confirm create, retained alarm, and clear respectively. Do not make this chain root unless you also preserve standard telemetry processing.
+3. In Dashboards, import `dashboards/smart_classroom_dashboard.json`. Edit the `Classroom device` entity alias to select the created device and check the chart, latest values, mode/fan/light, and each RPC widget's method and object parameters. If a widget type or RPC setting is unsupported on your version, replace it with the corresponding built-in chart, latest-values or RPC widget, retaining only the three permitted methods. Validate the final command result and matching `actual_state` before displaying success; the gateway may return a timeout or rejection.
+4. In the device's credentials, copy the access token. Set `COREIOT_HOST`, `COREIOT_MQTT_PORT` and `COREIOT_DEVICE_TOKEN` in the private repo-root `.env` or gateway environment; never commit the token. Start the gateway and check that the device receives flattened telemetry on `v1/devices/me/telemetry` and that allowed RPC commands return final ACK results.
+5. For T13, configure an alarm notification rule in CoreIOT's Notifications UI for alarm created/cleared events, select the `High Temperature` alarm and the intended recipient, and configure and test the tenant's email or other supported delivery channel. UI names and notification support vary by CoreIOT version. Send a controlled threshold test and verify delivery and latency in CoreIOT; the local detector does not send notifications. See [ThingsBoard notifications](https://thingsboard.io/docs/user-guide/notifications/).
+
+## Verification
+
+Parse both files as JSON and inspect their methods before importing. No CoreIOT access, actual import, notifications, MQTT connection, widget execution, or physical hardware has been verified here. Temperature alarm thresholds are deliberately independent of the local detector thresholds.

@@ -1,0 +1,417 @@
+{
+  "title": "Smart Classroom",
+  "configuration": {
+    "description": "Telemetry, state, and policy RPC for one classroom device",
+    "widgets": {
+      "713b2f0f-1bfe-4702-9ca3-c4cc8d3547cb": {
+        "type": "timeseries",
+        "sizeX": 12,
+        "sizeY": 6,
+        "row": 0,
+        "col": 0,
+        "config": {
+          "title": "Classroom environment",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "stack": false,
+            "fontSize": 10,
+            "fontColor": "#545454",
+            "showTooltip": true,
+            "tooltipIndividual": false,
+            "tooltipCumulative": false,
+            "hideZeros": false,
+            "grid": {
+              "verticalLines": true,
+              "horizontalLines": true,
+              "outlineWidth": 1,
+              "color": "#545454",
+              "backgroundColor": null,
+              "tickColor": "#DDDDDD"
+            },
+            "xaxis": {
+              "title": null,
+              "showLabels": true,
+              "color": "#545454"
+            },
+            "yaxis": {
+              "min": null,
+              "max": null,
+              "title": null,
+              "showLabels": true,
+              "color": "#545454",
+              "tickSize": null,
+              "tickDecimals": 0,
+              "ticksFormatter": ""
+            },
+            "shadowSize": 4,
+            "smoothLines": false,
+            "comparisonEnabled": false,
+            "xaxisSecond": {
+              "axisPosition": "top",
+              "title": null,
+              "showLabels": true
+            },
+            "showLegend": true,
+            "legendConfig": {
+              "direction": "column",
+              "position": "bottom",
+              "sortDataKeys": false,
+              "showMin": false,
+              "showMax": false,
+              "showAvg": true,
+              "showTotal": false,
+              "showLatest": false
+            },
+            "customLegendEnabled": false
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "e40e1d50-1111-4111-8111-111111111111",
+              "dataKeys": [
+                {
+                  "name": "temperature",
+                  "type": "timeseries",
+                  "label": "temperature",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "humidity",
+                  "type": "timeseries",
+                  "label": "humidity",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "light_raw",
+                  "type": "timeseries",
+                  "label": "light_raw",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                }
+              ]
+            }
+          ]
+        },
+        "bundleAlias": "charts",
+        "typeFullFqn": "system.charts.basic_timeseries",
+        "typeAlias": "basic_timeseries",
+        "id": "713b2f0f-1bfe-4702-9ca3-c4cc8d3547cb"
+      },
+      "3436569f-dd65-4637-b5e4-9f05a78c461a": {
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 4,
+        "row": 6,
+        "col": 0,
+        "config": {
+          "title": "Latest measurements",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "enableSearch": true,
+            "enableSelectColumnDisplay": true,
+            "enableStickyHeader": true,
+            "enableStickyAction": true,
+            "reserveSpaceForHiddenAction": "true",
+            "displayEntityName": false,
+            "displayEntityLabel": false,
+            "displayEntityType": false,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "defaultSortOrder": "name",
+            "useRowStyleFunction": false,
+            "entitiesTitle": "Entities"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "e40e1d50-1111-4111-8111-111111111111",
+              "dataKeys": [
+                {
+                  "name": "temperature",
+                  "type": "timeseries",
+                  "label": "temperature",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "humidity",
+                  "type": "timeseries",
+                  "label": "humidity",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "light_raw",
+                  "type": "timeseries",
+                  "label": "light_raw",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                }
+              ]
+            }
+          ]
+        },
+        "bundleAlias": "cards",
+        "typeFullFqn": "system.cards.entities_table",
+        "typeAlias": "entities_table",
+        "id": "3436569f-dd65-4637-b5e4-9f05a78c461a"
+      },
+      "f0d2e8cc-9e42-4efe-9c1c-81c90235ba6e": {
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 4,
+        "row": 6,
+        "col": 6,
+        "config": {
+          "title": "Control state",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "enableSearch": true,
+            "enableSelectColumnDisplay": true,
+            "enableStickyHeader": true,
+            "enableStickyAction": true,
+            "reserveSpaceForHiddenAction": "true",
+            "displayEntityName": false,
+            "displayEntityLabel": false,
+            "displayEntityType": false,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "defaultSortOrder": "name",
+            "useRowStyleFunction": false,
+            "entitiesTitle": "Entities"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "e40e1d50-1111-4111-8111-111111111111",
+              "dataKeys": [
+                {
+                  "name": "mode",
+                  "type": "timeseries",
+                  "label": "mode",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "fan",
+                  "type": "timeseries",
+                  "label": "fan",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "light",
+                  "type": "timeseries",
+                  "label": "light",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                }
+              ]
+            }
+          ]
+        },
+        "bundleAlias": "cards",
+        "typeFullFqn": "system.cards.entities_table",
+        "typeAlias": "entities_table",
+        "id": "f0d2e8cc-9e42-4efe-9c1c-81c90235ba6e"
+      },
+      "327c8b16-038f-4284-8a56-7dc270a917b1": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 10,
+        "col": 0,
+        "config": {
+          "title": "Set AUTO",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set AUTO",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_mode",
+            "methodParams": "{\"mode\": \"AUTO\"}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "327c8b16-038f-4284-8a56-7dc270a917b1"
+      },
+      "60735a1e-57d6-4d90-8227-9dd0e09a96bf": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 10,
+        "col": 4,
+        "config": {
+          "title": "Set thresholds 30/28 C",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set thresholds 30/28 C",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_temperature_threshold",
+            "methodParams": "{\"fan_on_c\": 30, \"fan_off_c\": 28}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "60735a1e-57d6-4d90-8227-9dd0e09a96bf"
+      },
+      "d7fe7043-e459-4a2e-854c-3738aca5b296": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 10,
+        "col": 8,
+        "config": {
+          "title": "Set light timeout 60 s",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set light timeout 60 s",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_automation_policy",
+            "methodParams": "{\"light_off_timeout_s\": 60}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "d7fe7043-e459-4a2e-854c-3738aca5b296"
+      }
+    },
+    "states": {
+      "default": {
+        "name": "Default",
+        "root": true,
+        "layouts": {
+          "main": {
+            "widgets": {
+              "713b2f0f-1bfe-4702-9ca3-c4cc8d3547cb": {
+                "sizeX": 12,
+                "sizeY": 6,
+                "row": 0,
+                "col": 0
+              },
+              "3436569f-dd65-4637-b5e4-9f05a78c461a": {
+                "sizeX": 6,
+                "sizeY": 4,
+                "row": 6,
+                "col": 0
+              },
+              "f0d2e8cc-9e42-4efe-9c1c-81c90235ba6e": {
+                "sizeX": 6,
+                "sizeY": 4,
+                "row": 6,
+                "col": 6
+              },
+              "327c8b16-038f-4284-8a56-7dc270a917b1": {
+                "sizeX": 4,
+                "sizeY": 3,
+                "row": 10,
+                "col": 0
+              },
+              "60735a1e-57d6-4d90-8227-9dd0e09a96bf": {
+                "sizeX": 4,
+                "sizeY": 3,
+                "row": 10,
+                "col": 4
+              },
+              "d7fe7043-e459-4a2e-854c-3738aca5b296": {
+                "sizeX": 4,
+                "sizeY": 3,
+                "row": 10,
+                "col": 8
+              }
+            },
+            "gridSettings": {
+              "backgroundColor": "#eeeeee",
+              "columns": 12,
+              "margin": 10
+            }
+          }
+        }
+      }
+    },
+    "entityAliases": {
+      "e40e1d50-1111-4111-8111-111111111111": {
+        "id": "e40e1d50-1111-4111-8111-111111111111",
+        "alias": "Classroom device",
+        "filter": {
+          "type": "singleEntity",
+          "singleEntity": null
+        }
+      }
+    },
+    "filters": {},
+    "settings": {
+      "stateControllerId": "entity",
+      "showTitle": true,
+      "showDashboardTimewindow": true,
+      "showDashboardExport": true
+    },
+    "timewindow": {
+      "realtime": {
+        "timewindowMs": 3600000
+      }
+    }
+  }
+}
