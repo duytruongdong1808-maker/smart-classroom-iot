@@ -5,7 +5,7 @@
 #include <Arduino.h>
 
 // ---- Shared ----
-// I2C bus (Grove I2C ports, A4/A5 header): DHT20 on UNO #1, LCD 1602 on UNO #2.
+// I2C bus (Grove I2C ports, A4/A5 header): LCD 1602 on UNO #2. UNO #1 uses PIN_DHT_* below.
 #define PIN_I2C_SDA SDA            // A4 = GPIO11
 #define PIN_I2C_SCL SCL            // A5 = GPIO12
 #define PIN_STATUS_LED LED_BUILTIN // D13 = GPIO48, on-board LED
@@ -13,6 +13,9 @@
 
 // ---- UNO #1 (sensor node) ----
 #define PIN_LIGHT_SENSOR A0 // GPIO1, ADC1_CH0 (ADC1 works while Wi-Fi/ESP-NOW is on)
+// DHT20 sits on the A3/A6 Grove port, its own I2C bus: yellow wire = SCL, white = SDA.
+#define PIN_DHT_SCL A3      // GPIO4
+#define PIN_DHT_SDA A6      // GPIO13
 #define PIN_PIR D3          // GPIO6, yellow wire of the D3/D4 Grove port; RTC-capable -> deep-sleep ext0 wake source
 
 // ---- UNO #2 (control node) ----

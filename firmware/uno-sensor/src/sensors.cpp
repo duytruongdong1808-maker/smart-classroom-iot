@@ -25,7 +25,22 @@ void sensorsBegin() {
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
     lastMeasurementUs = 0;
   }
-  Wire.begin(PIN_I2C_SDA, PIN_I2C_SCL);
+  Wire.begin(PIN_DHT_SDA, PIN_DHT_SCL);
+  Wire.beginTransmission(I2C_ADDR_DHT20);
+  if (Wire.endTransmission() != 0) {
+    // Some Grove cables swap the two signal wires; try the other orientation.
+    Wire.end();
+    Wire.begin(PIN_DHT_SCL, PIN_DHT_SDA);
+    Wire.beginTransmission(I2C_ADDR_DHT20);
+    bool swapped = Wire.endTransmission() == 0;
+    if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
+      Serial.printf("[i2c] DHT20 %s\n", swapped ? "found with SDA/SCL swapped" : "not found on A3/A6");
+    }
+    if (!swapped) {
+      Wire.end();
+      Wire.begin(PIN_DHT_SDA, PIN_DHT_SCL);
+    }
+  }
   dht.begin();
   analogReadResolution(12);
   pinMode(PIN_PIR, INPUT);
