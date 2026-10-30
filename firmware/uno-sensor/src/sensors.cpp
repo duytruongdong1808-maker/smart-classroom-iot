@@ -9,6 +9,18 @@ extern "C" uint64_t esp_rtc_get_time_us(void);
 RTC_DATA_ATTR static uint64_t lastMeasurementUs = 0;
 static DHT20 dht;
 
+// List I2C devices so a missing or miswired DHT20 (0x38) is obvious in the log.
+static void logI2cScan() {
+  Serial.print("[i2c] found:");
+  for (uint8_t address = 1; address < 127; ++address) {
+    Wire.beginTransmission(address);
+    if (Wire.endTransmission() == 0) {
+      Serial.printf(" 0x%02x", address);
+    }
+  }
+  Serial.println();
+}
+
 void sensorsBegin() {
   if (esp_sleep_get_wakeup_cause() == ESP_SLEEP_WAKEUP_UNDEFINED) {
     lastMeasurementUs = 0;
@@ -42,6 +54,12 @@ void sensorsRead(TelemetryPacket &packet) {
         packet.temperature >= -40 && packet.temperature <= 85 &&
         packet.humidity >= 0 && packet.humidity <= 100) {
       packet.flags |= TF_TEMP_VALID;
+    }
+  } else {
+    static uint32_t lastScan = 0;
+    if (lastScan == 0 || millis() - lastScan > 30000) {
+      lastScan = millis() | 1;
+      logI2cScan();
     }
   }
   uint32_t sum = 0;
