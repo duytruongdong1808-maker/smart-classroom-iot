@@ -40,8 +40,8 @@ Pins are defined in `firmware/common/pins.h`. Every module also needs its GND to
 | Module | Module pin | Yolo UNO pin | GPIO | Notes |
 |---|---|---|---|---|
 | DHT20 | SDA / SCL | I2C port (A4 / A5) | 11 / 12 | address 0x38 |
-| Light sensor | OUT (analog) | A0 | 1 | ADC1, works while the radio is on |
-| PIR | OUT | D2 | 5 | RTC-capable: wakes the board from deep sleep (Topic 10) |
+| Light sensor | OUT (analog) | Grove port A0/A1 (yellow wire = A0) | 1 | ADC1, works while the radio is on |
+| PIR | OUT | Grove port D3/D4 (yellow wire = D3) | 6 | RTC-capable: wakes the board from deep sleep (Topic 10) |
 | Battery divider (optional, Topic 10) | midpoint of 2 x 100 k divider | A1 | 2 | only when `BATTERY_ADC_PIN` is defined |
 
 ### UNO #2 - control node

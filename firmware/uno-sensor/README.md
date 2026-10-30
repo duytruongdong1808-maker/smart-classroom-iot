@@ -22,6 +22,6 @@ Logs include `[espnow] channel=... ready=...`, `[espnow] send=ok|failed|error`, 
 
 ## Wiring and validation
 
-DHT20: Grove I2C SDA GPIO11 / SCL GPIO12; light: A0 GPIO1; PIR: D2 GPIO5; status LED: GPIO48. Use common ground and the modules' specified supply voltage. The optional battery divider is separate from the sensor inputs.
+DHT20: Grove I2C SDA GPIO11 / SCL GPIO12; light: A0 GPIO1; PIR: Grove D3/D4 port, D3 GPIO6; status LED: GPIO48. Use common ground and the modules' specified supply voltage. The optional battery divider is separate from the sensor inputs.
 
 The dev, lowpower, and collect builds and low-power strategies 1 and 2 have built with the exported model. The model has been exercised using TensorFlow Lite on the host. Real sensor readings, ESP-NOW delivery and configuration timing, PIR wake behavior, energy consumption, ADC calibration, and on-device inference remain unverified. Measure inference time and arena usage from the `[tinyml]` log on hardware; the 16 KiB arena allocation has not yet been confirmed on the board.

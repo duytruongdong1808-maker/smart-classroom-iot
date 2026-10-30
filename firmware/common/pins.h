@@ -13,7 +13,7 @@
 
 // ---- UNO #1 (sensor node) ----
 #define PIN_LIGHT_SENSOR A0 // GPIO1, ADC1_CH0 (ADC1 works while Wi-Fi/ESP-NOW is on)
-#define PIN_PIR D2          // GPIO5, RTC-capable -> usable as deep-sleep ext0 wake source
+#define PIN_PIR D3          // GPIO6, yellow wire of the D3/D4 Grove port; RTC-capable -> deep-sleep ext0 wake source
 
 // ---- UNO #2 (control node) ----
 #define PIN_FAN D3          // GPIO6, PWM to the fan module's driver input (never drive a motor from a GPIO)
