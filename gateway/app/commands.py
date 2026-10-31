@@ -23,7 +23,7 @@ class DeviceModel(BaseModel):
 
 
 class Telemetry(DeviceModel):
-    proto_version: Literal[1]
+    proto_version: Literal[2]
     node_id: str = Field(min_length=1, max_length=15)
     sequence: int = Field(ge=0)
     sample_uptime_ms: int = Field(ge=0)
@@ -34,10 +34,6 @@ class Telemetry(DeviceModel):
     tinyml_prediction: Literal['ACTIVE', 'IDLE', 'UNCERTAIN'] | None
     tinyml_confidence: float | None = Field(ge=0, le=1)
     sampling_interval_ms: int = Field(ge=1000, le=600000)
-    low_power: bool
-    battery_mv: int | None = Field(ge=0)
-    wake_count: int = Field(ge=0)
-    awake_ms: int = Field(ge=0)
 
 
 class State(DeviceModel):

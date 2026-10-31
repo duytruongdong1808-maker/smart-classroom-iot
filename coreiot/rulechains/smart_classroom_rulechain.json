@@ -2,6 +2,7 @@
   "ruleChain": {
     "name": "Smart Classroom Temperature",
     "type": "CORE",
+    "firstRuleNodeId": null,
     "root": false,
     "debugMode": false,
     "configuration": null,
@@ -10,15 +11,20 @@
     }
   },
   "metadata": {
+    "ruleChainId": null,
     "firstNodeIndex": 0,
     "nodes": [
       {
         "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
         "name": "Temperature >= 32",
         "debugMode": false,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "JS",
-          "jsScript": "return msgType === 'POST_TELEMETRY_REQUEST' && msg.temperature != null && Number(msg.temperature) >= 32;"
+          "scriptLang": "TBEL",
+          "jsScript": "return msgType === 'POST_TELEMETRY_REQUEST' && typeof msg.temperature === 'number' && msg.temperature >= 32;",
+          "tbelScript": "return msgType == 'POST_TELEMETRY_REQUEST' && msg.containsKey('temperature') && msg.temperature instanceof Number && msg.temperature >= 32;"
         },
         "additionalInfo": {
           "layoutX": 100,
@@ -29,12 +35,22 @@
         "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
         "name": "Create High Temperature",
         "debugMode": false,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
         "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "return {temperature: msg.temperature};",
+          "alarmDetailsBuildTbel": "return {temperature: msg.temperature};",
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
           "alarmType": "High Temperature",
           "severity": "WARNING",
+          "dynamicSeverity": false,
           "propagate": false,
-          "alarmDetailsBuildJs": "return {temperature: msg.temperature};",
-          "scriptLang": "JS"
+          "relationTypes": [],
+          "propagateToOwner": false,
+          "propagateToTenant": false
         },
         "additionalInfo": {
           "layoutX": 400,
@@ -45,27 +61,35 @@
         "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
         "name": "Temperature <= 30",
         "debugMode": false,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "JS",
-          "jsScript": "return msgType === 'POST_TELEMETRY_REQUEST' && msg.temperature != null && Number(msg.temperature) <= 30;"
+          "scriptLang": "TBEL",
+          "jsScript": "return msgType === 'POST_TELEMETRY_REQUEST' && typeof msg.temperature === 'number' && msg.temperature <= 30;",
+          "tbelScript": "return msgType == 'POST_TELEMETRY_REQUEST' && msg.containsKey('temperature') && msg.temperature instanceof Number && msg.temperature <= 30;"
         },
         "additionalInfo": {
           "layoutX": 400,
-          "layoutY": 100
+          "layoutY": 300
         }
       },
       {
         "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
         "name": "Clear High Temperature",
         "debugMode": false,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
         "configuration": {
-          "alarmType": "High Temperature",
+          "scriptLang": "TBEL",
           "alarmDetailsBuildJs": "return {temperature: msg.temperature};",
-          "scriptLang": "JS"
+          "alarmDetailsBuildTbel": "return {temperature: msg.temperature};",
+          "alarmType": "High Temperature"
         },
         "additionalInfo": {
           "layoutX": 700,
-          "layoutY": 100
+          "layoutY": 300
         }
       }
     ],

@@ -64,8 +64,12 @@ app = FastAPI(lifespan=lifespan)
 
 def publish(data):
     """Publish telemetry to configured MQTT bridges."""
+    received_at = data.get('gateway_received_at')
+    timestamp = (datetime.fromisoformat(received_at.replace('Z', '+00:00'))
+                 if received_at else datetime.now(timezone.utc))
+    payload = {'ts': int(timestamp.timestamp() * 1000), 'values': data}
     for bridge in (app.state.core, app.state.local):
-        bridge.publish('v1/devices/me/telemetry', data)
+        bridge.publish('v1/devices/me/telemetry', payload)
 
 
 @app.post('/api/telemetry')
@@ -74,7 +78,7 @@ def telemetry(item: Telemetry):
     data = app.state.db.telemetry(item.model_dump())
     if not data:
         return {'ok': True, 'duplicate': True}
-    data['proto_version'] = 1
+    data['proto_version'] = 2
     publish(data)
     # Alert scheduling must happen on the event loop.
     app.state.loop.call_soon_threadsafe(app.state.alerts.telemetry, data)

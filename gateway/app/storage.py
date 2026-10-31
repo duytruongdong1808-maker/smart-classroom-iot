@@ -6,6 +6,13 @@ from datetime import datetime, timezone
 from .config import db_path
 
 
+TELEMETRY_FIELDS = (
+    'node_id', 'sequence', 'sample_uptime_ms', 'temperature', 'humidity',
+    'light_raw', 'pir', 'tinyml_prediction', 'tinyml_confidence',
+    'sampling_interval_ms', 'gateway_received_at',
+)
+
+
 def now():
     """Return the current UTC timestamp."""
     return datetime.now(timezone.utc).isoformat(
@@ -32,8 +39,7 @@ class Storage:
                     sample_uptime_ms INTEGER, temperature REAL, humidity REAL,
                     light_raw INTEGER, pir INTEGER, tinyml_prediction TEXT,
                     tinyml_confidence REAL, sampling_interval_ms INTEGER,
-                    low_power INTEGER, battery_mv INTEGER, wake_count INTEGER,
-                    awake_ms INTEGER, gateway_received_at TEXT
+                    gateway_received_at TEXT
                 );
                 CREATE TABLE IF NOT EXISTS device_state (
                     id INTEGER PRIMARY KEY, node_id TEXT, fw_version TEXT,
@@ -119,10 +125,11 @@ class Storage:
                 if d[k] is not None:
                     d[k] = json.loads(d[k])
         elif table == 'telemetry':
-            d.pop('id')
-            d['proto_version'] = 1
-            for k in ('pir', 'low_power'):
-                d[k] = bool(d[k])
+            # Older databases may contain additional columns. Expose only the
+            # current contract without altering historical data on disk.
+            d = {key: d[key] for key in TELEMETRY_FIELDS}
+            d['proto_version'] = 2
+            d['pir'] = bool(d['pir'])
         elif table == 'device_state':
             d.pop('id')
             d.pop('reported_at')

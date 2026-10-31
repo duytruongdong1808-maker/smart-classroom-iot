@@ -2,12 +2,16 @@
 
 import json
 import logging
+from collections import deque
+from threading import RLock
 import paho.mqtt.client as mqtt
-from .config import setting, configured
+from .config import setting, configured, mqtt_endpoint
 from .commands import Command, queue
 
 log = logging.getLogger(__name__)
 ALLOWED = {'set_mode', 'set_temperature_threshold', 'set_automation_policy'}
+TELEMETRY_TOPIC = 'v1/devices/me/telemetry'
+TELEMETRY_QUEUE_LIMIT = 1000
 
 
 class Bridge:
@@ -17,6 +21,8 @@ class Bridge:
         self.connected = False
         self.client = None
         self.last_attributes = None
+        self.telemetry_queue = deque(maxlen=TELEMETRY_QUEUE_LIMIT)
+        self.lock = RLock()
         if not (configured(host) and configured(token)):
             return
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
@@ -26,18 +32,24 @@ class Bridge:
         self.client.on_disconnect = self.on_disconnect
         self.client.on_message = self.on_message
         try:
-            self.client.connect_async(host, int(port), 60)
+            host, port = mqtt_endpoint(host, port)
+            self.client.connect_async(host, port, 60)
             self.client.loop_start()
         except Exception:
             log.exception('MQTT setup failed')
 
     def on_connect(self, client, userdata, flags, reason_code, properties):
         """Handle an MQTT connection."""
-        self.connected = not reason_code.is_failure
-        if self.connected and self.rpc:
-            client.subscribe('v1/devices/me/rpc/request/+')
-        if self.connected and self.last_attributes is not None:
-            self.publish('v1/devices/me/attributes', self.last_attributes)
+        with self.lock:
+            self.connected = not reason_code.is_failure
+            if not self.connected:
+                log.warning('MQTT connection rejected: %s', reason_code)
+                return
+            if self.rpc:
+                client.subscribe('v1/devices/me/rpc/request/+')
+            if self.last_attributes is not None:
+                self.publish('v1/devices/me/attributes', self.last_attributes)
+            self._flush_telemetry()
 
     def on_disconnect(
             self,
@@ -47,7 +59,8 @@ class Bridge:
             reason_code,
             properties):
         """Handle an MQTT disconnection."""
-        self.connected = False
+        with self.lock:
+            self.connected = False
 
     def on_message(self, client, userdata, msg):
         """Hand an MQTT request to the event loop."""
@@ -55,15 +68,34 @@ class Bridge:
             self.handle_rpc, msg.topic.rsplit('/', 1)[-1], msg.payload)
 
     def publish(self, topic, data):
-        """Publish telemetry to configured MQTT bridges."""
-        if self.client and self.connected:
-            self.client.publish(topic, json.dumps(data, allow_nan=False))
+        """Publish data, retaining the latest 1000 offline telemetry messages."""
+        if not self.client:
+            return
+        payload = json.dumps(data, allow_nan=False)
+        with self.lock:
+            if topic == TELEMETRY_TOPIC:
+                self.telemetry_queue.append(payload)
+                self._flush_telemetry()
+            elif self.connected:
+                self.client.publish(topic, payload)
+
+    def _flush_telemetry(self):
+        """Drain telemetry in order while holding the bridge lock."""
+        while self.connected and self.telemetry_queue:
+            result = self.client.publish(
+                TELEMETRY_TOPIC, self.telemetry_queue[0])
+            if result.rc != mqtt.MQTT_ERR_SUCCESS:
+                # Keep the oldest message if paho has already disconnected.
+                self.connected = False
+                break
+            self.telemetry_queue.popleft()
 
     def attributes(self, data):
         """Publish client attributes when they change."""
-        if data != self.last_attributes:
-            self.last_attributes = dict(data)
-            self.publish('v1/devices/me/attributes', data)
+        with self.lock:
+            if data != self.last_attributes:
+                self.last_attributes = dict(data)
+                self.publish('v1/devices/me/attributes', data)
 
     def handle_rpc(self, rpc_id, payload):
         """Validate and queue an incoming RPC request."""

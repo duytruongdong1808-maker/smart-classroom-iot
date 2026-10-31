@@ -47,13 +47,12 @@ class Simulator:
         occupied = int(t / 15) % 2 == 0
         self.sequence += 1
         self.telemetry = dict(
-            proto_version=1, node_id='uno_sensor_01', sequence=self.sequence,
+            proto_version=2, node_id='uno_sensor_01', sequence=self.sequence,
             sample_uptime_ms=int(t * 1000),
             temperature=round(30 + 3 * math.sin(t / 20), 2), humidity=60.0,
             light_raw=2200 if occupied else 500, pir=occupied,
             tinyml_prediction='ACTIVE' if occupied else 'IDLE',
             tinyml_confidence=.9, sampling_interval_ms=self.interval,
-            low_power=False, battery_mv=None, wake_count=0, awake_ms=0,
         )
         self.last_sample = t
         self.state['espnow_rx'] += 1

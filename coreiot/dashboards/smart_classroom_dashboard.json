@@ -1,7 +1,7 @@
 {
   "title": "Smart Classroom",
   "configuration": {
-    "description": "Telemetry, state, and policy RPC for one classroom device",
+    "description": "Classroom telemetry, applied state and policy, AUTO/MANUAL and safe RPC presets, and High Temperature alarms for one classroom device",
     "widgets": {
       "713b2f0f-1bfe-4702-9ca3-c4cc8d3547cb": {
         "type": "timeseries",
@@ -107,7 +107,7 @@
       },
       "3436569f-dd65-4637-b5e4-9f05a78c461a": {
         "type": "latest",
-        "sizeX": 6,
+        "sizeX": 12,
         "sizeY": 4,
         "row": 6,
         "col": 0,
@@ -160,6 +160,22 @@
                   "color": "#2196f3",
                   "settings": {},
                   "_hash": 0
+                },
+                {
+                  "name": "pir",
+                  "type": "timeseries",
+                  "label": "pir",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "tinyml_prediction",
+                  "type": "timeseries",
+                  "label": "tinyml_prediction",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
                 }
               ]
             }
@@ -174,8 +190,8 @@
         "type": "latest",
         "sizeX": 6,
         "sizeY": 4,
-        "row": 6,
-        "col": 6,
+        "row": 10,
+        "col": 0,
         "config": {
           "title": "Control state",
           "showTitle": true,
@@ -225,6 +241,14 @@
                   "color": "#2196f3",
                   "settings": {},
                   "_hash": 0
+                },
+                {
+                  "name": "sensor_stale",
+                  "type": "timeseries",
+                  "label": "sensor_stale",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
                 }
               ]
             }
@@ -235,11 +259,76 @@
         "typeAlias": "entities_table",
         "id": "f0d2e8cc-9e42-4efe-9c1c-81c90235ba6e"
       },
+      "2e86e6dc-be06-5e71-8ff5-39c39252db66": {
+        "type": "latest",
+        "sizeX": 6,
+        "sizeY": 4,
+        "row": 10,
+        "col": 6,
+        "config": {
+          "title": "Applied automation policy",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "enableSearch": true,
+            "enableSelectColumnDisplay": true,
+            "enableStickyHeader": true,
+            "enableStickyAction": true,
+            "reserveSpaceForHiddenAction": "true",
+            "displayEntityName": false,
+            "displayEntityLabel": false,
+            "displayEntityType": false,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "defaultSortOrder": "name",
+            "useRowStyleFunction": false,
+            "entitiesTitle": "Entities"
+          },
+          "datasources": [
+            {
+              "type": "entity",
+              "entityAliasId": "e40e1d50-1111-4111-8111-111111111111",
+              "dataKeys": [
+                {
+                  "name": "fan_on_c",
+                  "type": "timeseries",
+                  "label": "fan_on_c",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "fan_off_c",
+                  "type": "timeseries",
+                  "label": "fan_off_c",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                },
+                {
+                  "name": "light_off_timeout_s",
+                  "type": "timeseries",
+                  "label": "light_off_timeout_s",
+                  "color": "#2196f3",
+                  "settings": {},
+                  "_hash": 0
+                }
+              ]
+            }
+          ]
+        },
+        "bundleAlias": "cards",
+        "typeFullFqn": "system.cards.entities_table",
+        "typeAlias": "entities_table",
+        "id": "2e86e6dc-be06-5e71-8ff5-39c39252db66"
+      },
       "327c8b16-038f-4284-8a56-7dc270a917b1": {
         "type": "rpc",
-        "sizeX": 4,
+        "sizeX": 6,
         "sizeY": 3,
-        "row": 10,
+        "row": 14,
         "col": 0,
         "config": {
           "title": "Set AUTO",
@@ -269,14 +358,14 @@
         "typeAlias": "rpcbutton",
         "id": "327c8b16-038f-4284-8a56-7dc270a917b1"
       },
-      "60735a1e-57d6-4d90-8227-9dd0e09a96bf": {
+      "d7b40e25-4b42-5469-968e-09aade85da7d": {
         "type": "rpc",
-        "sizeX": 4,
+        "sizeX": 6,
         "sizeY": 3,
-        "row": 10,
-        "col": 4,
+        "row": 14,
+        "col": 6,
         "config": {
-          "title": "Set thresholds 30/28 C",
+          "title": "Set MANUAL",
           "showTitle": true,
           "backgroundColor": "#fff",
           "color": "rgba(0,0,0,0.87)",
@@ -284,7 +373,75 @@
           "settings": {
             "requestTimeout": 10000,
             "oneWayElseTwoWay": false,
-            "buttonText": "Set thresholds 30/28 C",
+            "buttonText": "Set MANUAL",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_mode",
+            "methodParams": "{\"mode\": \"MANUAL\"}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "d7b40e25-4b42-5469-968e-09aade85da7d"
+      },
+      "45997593-3fa8-5daf-a4f4-b70d04a03150": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 17,
+        "col": 0,
+        "config": {
+          "title": "Set fan ON/OFF 28/26 C",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set fan ON/OFF 28/26 C",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_temperature_threshold",
+            "methodParams": "{\"fan_on_c\": 28, \"fan_off_c\": 26}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "45997593-3fa8-5daf-a4f4-b70d04a03150"
+      },
+      "60735a1e-57d6-4d90-8227-9dd0e09a96bf": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 17,
+        "col": 4,
+        "config": {
+          "title": "Set fan ON/OFF 30/28 C",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set fan ON/OFF 30/28 C",
             "styleButton": {
               "isRaised": true,
               "isPrimary": true
@@ -303,12 +460,80 @@
         "typeAlias": "rpcbutton",
         "id": "60735a1e-57d6-4d90-8227-9dd0e09a96bf"
       },
+      "4286eafe-7a18-5245-9042-a62e49bcb287": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 17,
+        "col": 8,
+        "config": {
+          "title": "Set fan ON/OFF 32/30 C",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set fan ON/OFF 32/30 C",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_temperature_threshold",
+            "methodParams": "{\"fan_on_c\": 32, \"fan_off_c\": 30}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "4286eafe-7a18-5245-9042-a62e49bcb287"
+      },
+      "6ddbfb58-3797-5770-8907-7d5e9109a265": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 20,
+        "col": 0,
+        "config": {
+          "title": "Set light timeout 30 s",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set light timeout 30 s",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_automation_policy",
+            "methodParams": "{\"light_off_timeout_s\": 30}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "6ddbfb58-3797-5770-8907-7d5e9109a265"
+      },
       "d7fe7043-e459-4a2e-854c-3738aca5b296": {
         "type": "rpc",
         "sizeX": 4,
         "sizeY": 3,
-        "row": 10,
-        "col": 8,
+        "row": 20,
+        "col": 4,
         "config": {
           "title": "Set light timeout 60 s",
           "showTitle": true,
@@ -336,6 +561,109 @@
         "typeFullFqn": "system.control_widgets.rpcbutton",
         "typeAlias": "rpcbutton",
         "id": "d7fe7043-e459-4a2e-854c-3738aca5b296"
+      },
+      "baaec368-5672-5aec-9ae0-8def05558e4d": {
+        "type": "rpc",
+        "sizeX": 4,
+        "sizeY": 3,
+        "row": 20,
+        "col": 8,
+        "config": {
+          "title": "Set light timeout 300 s",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "requestTimeout": 10000,
+            "oneWayElseTwoWay": false,
+            "buttonText": "Set light timeout 300 s",
+            "styleButton": {
+              "isRaised": true,
+              "isPrimary": true
+            },
+            "methodName": "set_automation_policy",
+            "methodParams": "{\"light_off_timeout_s\": 300}",
+            "showError": true
+          },
+          "datasources": [],
+          "targetDeviceAliasIds": [
+            "e40e1d50-1111-4111-8111-111111111111"
+          ]
+        },
+        "bundleAlias": "control_widgets",
+        "typeFullFqn": "system.control_widgets.rpcbutton",
+        "typeAlias": "rpcbutton",
+        "id": "baaec368-5672-5aec-9ae0-8def05558e4d"
+      },
+      "ee0f7e22-a997-567f-823b-eb7fe6729f34": {
+        "type": "alarm",
+        "sizeX": 12,
+        "sizeY": 6,
+        "row": 23,
+        "col": 0,
+        "config": {
+          "title": "High Temperature alarms",
+          "showTitle": true,
+          "backgroundColor": "#fff",
+          "color": "rgba(0,0,0,0.87)",
+          "padding": "8px",
+          "settings": {
+            "enableSearch": true,
+            "enableSelectColumnDisplay": true,
+            "enableStickyHeader": true,
+            "displayDetails": true,
+            "allowAcknowledgment": false,
+            "allowClear": false,
+            "displayPagination": true,
+            "defaultPageSize": 10,
+            "defaultSortOrder": "-createdTime"
+          },
+          "datasources": [],
+          "alarmSource": {
+            "type": "entity",
+            "entityAliasId": "e40e1d50-1111-4111-8111-111111111111",
+            "dataKeys": [
+              {
+                "name": "createdTime",
+                "type": "alarm",
+                "label": "Created time",
+                "settings": {}
+              },
+              {
+                "name": "type",
+                "type": "alarm",
+                "label": "Alarm type",
+                "settings": {}
+              },
+              {
+                "name": "severity",
+                "type": "alarm",
+                "label": "Severity",
+                "settings": {}
+              },
+              {
+                "name": "status",
+                "type": "alarm",
+                "label": "Status",
+                "settings": {}
+              }
+            ]
+          },
+          "alarmSearchStatus": "ANY",
+          "alarmTypes": [
+            "High Temperature"
+          ],
+          "alarmSeverities": [],
+          "searchPropagatedAlarms": false,
+          "alarmsPollingInterval": 5,
+          "useDashboardTimewindow": true,
+          "displayTimewindow": true
+        },
+        "bundleAlias": "alarm_widgets",
+        "typeFullFqn": "system.alarm_widgets.alarms_table",
+        "typeAlias": "alarms_table",
+        "id": "ee0f7e22-a997-567f-823b-eb7fe6729f34"
       }
     },
     "states": {
@@ -352,7 +680,7 @@
                 "col": 0
               },
               "3436569f-dd65-4637-b5e4-9f05a78c461a": {
-                "sizeX": 6,
+                "sizeX": 12,
                 "sizeY": 4,
                 "row": 6,
                 "col": 0
@@ -360,26 +688,68 @@
               "f0d2e8cc-9e42-4efe-9c1c-81c90235ba6e": {
                 "sizeX": 6,
                 "sizeY": 4,
-                "row": 6,
+                "row": 10,
+                "col": 0
+              },
+              "2e86e6dc-be06-5e71-8ff5-39c39252db66": {
+                "sizeX": 6,
+                "sizeY": 4,
+                "row": 10,
                 "col": 6
               },
               "327c8b16-038f-4284-8a56-7dc270a917b1": {
+                "sizeX": 6,
+                "sizeY": 3,
+                "row": 14,
+                "col": 0
+              },
+              "d7b40e25-4b42-5469-968e-09aade85da7d": {
+                "sizeX": 6,
+                "sizeY": 3,
+                "row": 14,
+                "col": 6
+              },
+              "45997593-3fa8-5daf-a4f4-b70d04a03150": {
                 "sizeX": 4,
                 "sizeY": 3,
-                "row": 10,
+                "row": 17,
                 "col": 0
               },
               "60735a1e-57d6-4d90-8227-9dd0e09a96bf": {
                 "sizeX": 4,
                 "sizeY": 3,
-                "row": 10,
+                "row": 17,
                 "col": 4
+              },
+              "4286eafe-7a18-5245-9042-a62e49bcb287": {
+                "sizeX": 4,
+                "sizeY": 3,
+                "row": 17,
+                "col": 8
+              },
+              "6ddbfb58-3797-5770-8907-7d5e9109a265": {
+                "sizeX": 4,
+                "sizeY": 3,
+                "row": 20,
+                "col": 0
               },
               "d7fe7043-e459-4a2e-854c-3738aca5b296": {
                 "sizeX": 4,
                 "sizeY": 3,
-                "row": 10,
+                "row": 20,
+                "col": 4
+              },
+              "baaec368-5672-5aec-9ae0-8def05558e4d": {
+                "sizeX": 4,
+                "sizeY": 3,
+                "row": 20,
                 "col": 8
+              },
+              "ee0f7e22-a997-567f-823b-eb7fe6729f34": {
+                "sizeX": 12,
+                "sizeY": 6,
+                "row": 23,
+                "col": 0
               }
             },
             "gridSettings": {

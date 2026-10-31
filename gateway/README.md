@@ -42,7 +42,11 @@ See `docs/api-contract.md` for exact payloads, accepted commands, and the state 
 - `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID`: Telegram Bot API delivery.
 - `ALERT_EMAIL_SMTP_HOST`, `ALERT_EMAIL_SMTP_PORT` (587), `ALERT_EMAIL_USER`, `ALERT_EMAIL_PASSWORD`, `ALERT_EMAIL_TO`: SMTP with STARTTLS. With no configured notification channel, alerts are logged. One alert row is recorded per attempted channel.
 
-MQTT publishing is asynchronous and best effort, with reconnect backoff. Pending RPC-to-command correlations, alert hysteresis/cooldown and duplicate counts live in memory and reset on gateway restart; MQTT outages may lose outgoing messages. Telemetry sequence tracking itself is persisted in SQLite.
+Both MQTT host settings accept a bare hostname, `host:port`, or a URL such as `https://app.coreiot.io/`. Schemes and paths are stripped; they do not enable TLS. The explicit port setting wins, including its default above. If it is set to an empty string, an embedded port is used, falling back to 1883.
+
+Telemetry and state reports use ThingsBoard's `{"ts": <epoch milliseconds>, "values": {...}}` payload. Sensor timestamps come from `gateway_received_at`; state reports use the current UTC time. Attributes and RPC responses retain their existing payloads.
+
+MQTT publishing is asynchronous and best effort, with reconnect backoff. Each configured bridge buffers its latest 1000 telemetry messages during an outage, drops the oldest on overflow, and flushes in order on reconnect. Attributes resend their latest value on reconnect; RPC responses are not buffered. Buffers, pending RPC-to-command correlations, alert hysteresis/cooldown and duplicate counts live in memory and reset on gateway restart. Telemetry sequence tracking itself is persisted in SQLite.
 
 ## Tests and status
 

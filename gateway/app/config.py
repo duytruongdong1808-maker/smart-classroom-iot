@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import os
+from urllib.parse import urlsplit
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +19,21 @@ def configured(value):
     value = value.strip().lower()
     return bool(value) and not (value.startswith(
         ('tbd', 'your-', 'change-me')) or 'example.com' in value)
+
+
+def mqtt_endpoint(host, port):
+    """Strip URL paths/schemes; an explicit port wins over an embedded port.
+
+    With an empty explicit port, use the embedded port or MQTT default 1883.
+    A URL scheme does not change the MQTT transport or enable TLS.
+    """
+    host = host.strip()
+    parsed = urlsplit(host if '://' in host else '//' + host)
+    if not parsed.hostname:
+        raise ValueError('MQTT hostname is missing')
+    explicit_port = str(port).strip() if port is not None else ''
+    return parsed.hostname, int(explicit_port) if explicit_port else (
+        parsed.port or 1883)
 
 
 def db_path():
