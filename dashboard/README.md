@@ -35,4 +35,4 @@ Add `dashboard/event-detector` to Python's import path, then `import queries`. A
 
 ## Streamlit UI
 
-The UI developer will document the Streamlit application here.
+From the repository root, run `streamlit run dashboard/streamlit/app.py --server.port 8501`. Set `SQLITE_PATH` to select a database, or change it in Filters. Use the Streamlit menu → Settings → Light, Dark, or System to switch themes.

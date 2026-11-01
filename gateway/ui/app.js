@@ -9,7 +9,7 @@ const COMMAND_POLL_MS = 300;
 const TERMINAL = new Set(["applied", "rejected", "timeout"]);
 
 const $ = (id) => document.getElementById(id);
-const state = { latest: null, history: [], pending: new Map() };
+const state = { latest: null, history: [], pending: new Map(), range: 5 };
 
 // ---------- helpers ----------
 async function api(path, options = {}) {
@@ -125,15 +125,24 @@ function renderLatest(data) {
   }
 
   // Readings
-  const fanOn = s ? s.fan_on_c : 30;
-  const fanOff = s ? s.fan_off_c : 28;
+  const fanOn = s ? s.fan_on_c : null;
+  const fanOff = s ? s.fan_off_c : null;
   $("v-temp").textContent = fmt(t && t.temperature);
   $("v-hum").textContent = fmt(t && t.humidity);
   $("v-light").textContent = t && t.light_raw !== null && t.light_raw !== undefined ? t.light_raw : "—";
-  $("f-temp").textContent = `Fan on ≥ ${fmt(fanOn)} · off ≤ ${fmt(fanOff)} °C`;
+  $("f-temp").textContent = s ? `Fan on ≥ ${fmt(fanOn)} · off ≤ ${fmt(fanOff)} °C` : "Fan thresholds unavailable";
+  const tempTag = $("temp-tag");
+  const temp = t && t.temperature;
+  const tone = temp == null || fanOn == null ? "idle" : temp >= fanOn ? "bad" : temp >= fanOn - 1 ? "warn" : "good";
+  tempTag.dataset.tone = tone;
+  tempTag.textContent = { idle: "Waiting", bad: "Above threshold", warn: "Near threshold", good: "Normal" }[tone];
+  $("hum-tag").textContent = t && t.humidity != null ? "Normal" : "Waiting";
+  $("hum-tag").dataset.tone = t && t.humidity != null ? "good" : "idle";
+  $("live-dot").dataset.tone = !data.online ? "bad" : stale ? "warn" : "good";
+  const age = secondsSince(data.last_seen_at);
+  $("live-text").textContent = !data.online ? "Node offline" : stale ? "Sensor data stale" : age == null ? "Waiting for data" : `Live · updated ${Math.floor(age)} s ago`;
   $("r-temp").dataset.hot = String(!!(t && t.temperature !== null && t.temperature >= fanOn));
   for (const id of ["r-temp", "r-hum", "r-light", "r-occ"]) $(id).dataset.stale = String(stale);
-  $("age-temp").textContent = s && s.data_age_ms !== null ? `${(s.data_age_ms / 1000).toFixed(1)} s old` : "—";
 
   if (t && t.light_raw !== null && t.light_raw !== undefined) {
     $("f-light").textContent = `${Math.round((t.light_raw / 4095) * 100)}% of sensor range · A0`;
@@ -144,7 +153,10 @@ function renderLatest(data) {
     const occText = label === "ACTIVE" ? "Occupied" : label === "IDLE" ? "Empty" : label === "UNCERTAIN" ? "Unsure" : (t.pir ? "Motion" : "No motion");
     $("v-occ").textContent = occText;
     const conf = t.tinyml_confidence;
-    $("m-conf").style.width = conf === null || conf === undefined ? "0" : `${Math.round(conf * 100)}%`;
+    const percent = conf == null ? null : Math.round(conf * 100);
+    $("m-conf").style.setProperty("--confidence", `${percent ?? 0}%`);
+    $("confidence-value").textContent = percent == null ? "—" : `${percent}%`;
+    $("m-conf").setAttribute("aria-label", percent == null ? "Confidence unavailable" : `Confidence ${percent}%`);
     const confText = conf === null || conf === undefined ? "model not running" : `${Math.round(conf * 100)}% confidence`;
     $("f-occ").textContent = `TinyML ${confText} · PIR ${t.pir ? "triggered" : "quiet"}`;
   }
@@ -155,9 +167,14 @@ function renderLatest(data) {
     btn.setAttribute("aria-pressed", String(btn.dataset.mode === mode));
   }
   $("auto-note").hidden = mode !== "AUTO";
-  for (const btn of document.querySelectorAll(".act-btns .btn")) btn.classList.toggle("locked", mode === "AUTO");
-  setPill("st-light", s && s.light);
-  setPill("st-fan", s && s.fan);
+  for (const btn of document.querySelectorAll(".switch")) {
+    const value = s && (btn.dataset.cmd === "set_light_state" ? s.light : s.fan);
+    btn.setAttribute("aria-checked", String(value === "ON"));
+    if (!state.pending.has(btn.dataset.cmd)) btn.disabled = mode !== "MANUAL" || !value;
+  }
+  $("settings-summary").textContent = s && t ? `${s.fan_on_c}/${s.fan_off_c} °C · ${s.light_off_timeout_s} s · ${t.sampling_interval_ms / 1000} s` : "—";
+  if (!state.pending.has("set_light_state")) setPill("st-light", s && s.light);
+  if (!state.pending.has("set_fan_state")) setPill("st-fan", s && s.fan);
   syncInput("in-fan-on", s && s.fan_on_c);
   syncInput("in-fan-off", s && s.fan_off_c);
   syncInput("in-light-timeout", s && s.light_off_timeout_s);
@@ -170,18 +187,17 @@ function renderLatest(data) {
   if (s && s.ip) ip.append(el("a", { href: `http://${s.ip}/`, target: "_blank", rel: "noopener" }, s.ip));
   else ip.textContent = "—";
   $("d-rssi").textContent = s && s.rssi !== undefined ? `${s.rssi} dBm` : "—";
+  const bars = s && s.rssi != null ? (s.rssi >= -55 ? 4 : s.rssi >= -65 ? 3 : s.rssi >= -75 ? 2 : 1) : 0;
+  [...$("signal-bars").children].forEach((bar, i) => { bar.dataset.active = String(i < bars); });
   $("d-uptime").textContent = s ? fmtDuration(s.uptime_ms) : "—";
   $("d-age").textContent = s ? (s.data_age_ms === null ? "no packet yet" : `${(s.data_age_ms / 1000).toFixed(1)} s${s.sensor_stale ? " (stale)" : ""}`) : "—";
   if (s && (s.espnow_rx + s.espnow_lost) > 0) {
     const pdr = (100 * s.espnow_rx) / (s.espnow_rx + s.espnow_lost);
     $("d-pdr").textContent = `${pdr.toFixed(1)}% (${s.espnow_rx} rx / ${s.espnow_lost} lost)`;
+    $("pdr-bar").style.width = `${pdr}%`;
   } else $("d-pdr").textContent = "—";
   $("d-sampling").textContent = t ? `every ${fmtDuration(t.sampling_interval_ms)}` : "—";
-  $("d-power").textContent = t
-    ? (t.low_power ? `deep-sleep · wake #${t.wake_count} · awake ${t.awake_ms} ms` : "always on") +
-      (t.battery_mv ? ` · ${(t.battery_mv / 1000).toFixed(2)} V` : "")
-    : "—";
-  $("node-name").textContent = s ? s.node_id : "uno_control_01";
+  $("node-name").textContent = s ? s.node_id : "—";
 }
 
 function setPill(id, value) {
@@ -202,9 +218,45 @@ function renderHistory(items) {
   const rows = items.slice().reverse();
   state.history = rows;
   const s = state.latest && state.latest.state;
-  drawSpark("s-temp", rows.map((r) => r.temperature), { ref: s ? s.fan_on_c : 30 });
+  drawSpark("s-temp", rows.map((r) => r.temperature), { ref: s ? s.fan_on_c : null });
   drawSpark("s-hum", rows.map((r) => r.humidity));
   drawSpark("s-light", rows.map((r) => r.light_raw), { min: 0 });
+  for (const [id, key] of [["temp", "temperature"], ["hum", "humidity"], ["light", "light_raw"]]) {
+    const latest = rows[rows.length - 1];
+    const target = latest && new Date(latest.gateway_received_at).getTime() - 300000;
+    const prior = target && rows.find((r) => new Date(r.gateway_received_at).getTime() >= target);
+    const oldest = rows[0];
+    const delta = $("delta-" + id);
+    const enough = oldest && new Date(oldest.gateway_received_at).getTime() <= target && prior && latest[key] != null && prior[key] != null;
+    delta.hidden = !enough;
+    if (enough) { const d = latest[key] - prior[key]; delta.textContent = `${d >= 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1)} / 5 min`; }
+  }
+  drawTrend();
+}
+
+function drawTrend() {
+  const svg = $("trend-chart");
+  const end = Date.now(), start = end - state.range * 60000;
+  const rows = state.history.filter((r) => { const t = new Date(r.gateway_received_at).getTime(); return t >= start && t <= end && (r.temperature != null || r.humidity != null); });
+  if (!rows.length) { svg.innerHTML = ""; $("chart-availability").textContent = "No telemetry in this range yet."; svg.setAttribute("aria-label", "No telemetry in this range yet"); return; }
+  const earliest = new Date(rows[0].gateway_received_at).getTime();
+  const minutes = Math.max(0, Math.floor((end - earliest) / 60000));
+  $("chart-availability").textContent = minutes < state.range ? `Showing last ${minutes} min available` : `Last ${state.range} min`;
+  const threshold = state.latest && state.latest.state ? state.latest.state.fan_on_c : null;
+  const temps = rows.map((r) => r.temperature).filter((v) => v != null);
+  const hums = rows.map((r) => r.humidity).filter((v) => v != null);
+  const bounds = (vals, ref) => { const all = ref == null ? vals : [...vals, ref]; const lo = Math.min(...all), hi = Math.max(...all); return all.length ? [lo - Math.max(1, (hi-lo)*.1), hi + Math.max(1, (hi-lo)*.1)] : [0, 1]; };
+  const [tlo, thi] = bounds(temps, threshold), [hlo, hhi] = bounds(hums, null);
+  const x = (r) => 42 + (new Date(r.gateway_received_at).getTime()-start)/(end-start)*510;
+  const y = (v, lo, hi) => 135-(v-lo)/(hi-lo)*112;
+  const path = (key, lo, hi) => rows.filter((r) => r[key] != null).map((r, i) => `${i ? "L" : "M"}${x(r).toFixed(1)},${y(r[key],lo,hi).toFixed(1)}`).join(" ");
+  let marks = [0, 1, 2].map((i) => { const yy=23+i*56; return `<line class="gridline" x1="42" x2="552" y1="${yy}" y2="${yy}"/><text x="2" y="${yy+4}">${(thi-(thi-tlo)*i/2).toFixed(1)}°</text><text x="556" y="${yy+4}">${(hhi-(hhi-hlo)*i/2).toFixed(0)}%</text>`; }).join("");
+  for (let i=0; i<rows.length; i++) if (threshold != null && rows[i].temperature != null && rows[i].temperature >= threshold) { const left=x(rows[i]), right=i+1<rows.length ? x(rows[i+1]) : left+1; marks += `<rect class="hot-span" x="${left}" y="23" width="${Math.max(1,right-left)}" height="112"/>`; }
+  if (threshold != null) { const yy=y(threshold,tlo,thi); marks += `<line class="threshold" x1="42" x2="552" y1="${yy}" y2="${yy}"/><text class="threshold-label" x="45" y="${yy-4}">Fan on ${fmt(threshold)} °C</text>`; }
+  for (const [key,lo,hi,cls] of [["temperature",tlo,thi,"heat"],["humidity",hlo,hhi,"water"]]) { const valid=rows.filter((r)=>r[key]!=null); if (valid.length) { const last=valid[valid.length-1]; marks += `<path class="trend-line ${cls}" d="${path(key,lo,hi)}"/><circle class="trend-dot ${cls}" cx="${x(last)}" cy="${y(last[key],lo,hi)}" r="3"/>`; } }
+  marks += `<text x="42" y="160">${fmtTime(new Date(start).toISOString())}</text><text x="500" y="160">${fmtTime(new Date(end).toISOString())}</text>`;
+  svg.innerHTML = marks;
+  svg.setAttribute("aria-label", `Temperature and humidity over the last ${state.range} minutes. Latest temperature ${temps.length ? fmt(temps[temps.length-1]) + " degrees Celsius" : "unavailable"}, humidity ${hums.length ? fmt(hums[hums.length-1]) + " percent" : "unavailable"}. Shading indicates temperature above fan-on threshold.`);
 }
 
 function describeCommand(cmd) {
@@ -362,9 +414,22 @@ function bindControls() {
   for (const btn of document.querySelectorAll(".segmented button")) {
     btn.addEventListener("click", () => sendCommand("set_mode", { mode: btn.dataset.mode }, btn));
   }
-  for (const btn of document.querySelectorAll(".act-btns .btn")) {
-    btn.addEventListener("click", () => sendCommand(btn.dataset.cmd, { state: btn.dataset.state }, btn));
+  for (const btn of document.querySelectorAll(".switch")) {
+    btn.addEventListener("click", async () => {
+      const cmd = btn.dataset.cmd;
+      state.pending.set(cmd, true);
+      const label = $(cmd === "set_light_state" ? "st-light" : "st-fan");
+      label.textContent = "Waiting for ACK…";
+      await sendCommand(cmd, { state: btn.getAttribute("aria-checked") === "true" ? "OFF" : "ON" }, btn);
+      state.pending.delete(cmd);
+      if (state.latest) renderLatest(state.latest);
+    });
   }
+  for (const btn of document.querySelectorAll("[data-range]")) btn.addEventListener("click", () => {
+    state.range = Number(btn.dataset.range);
+    for (const item of document.querySelectorAll("[data-range]")) item.setAttribute("aria-pressed", String(item === btn));
+    drawTrend();
+  });
   for (const input of document.querySelectorAll(".settings input")) {
     input.addEventListener("input", () => { input.dataset.dirty = "true"; });
   }
@@ -439,6 +504,8 @@ async function refreshLatest() {
     if (gatewayDown) { gatewayDown = false; $("banner").hidden = true; }
   } catch (err) {
     gatewayDown = true;
+    $("live-dot").dataset.tone = "bad";
+    $("live-text").textContent = "Gateway unreachable";
     setChip("chip-node", "bad", "Gateway unreachable");
     $("banner").hidden = false;
     $("banner").textContent = `Cannot reach the gateway API (${err.message}). Check that the gateway process is running on port 8000.`;
@@ -446,7 +513,7 @@ async function refreshLatest() {
 }
 
 async function refreshHistory() {
-  try { renderHistory((await api("/api/telemetry?limit=60")).items || []); } catch { /* shown by refreshLatest */ }
+  try { renderHistory((await api("/api/telemetry?limit=1000")).items || []); } catch { /* shown by refreshLatest */ }
 }
 
 async function refreshLog() {
