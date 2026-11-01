@@ -47,3 +47,6 @@ pgdata/
 Thumbs.db
 .idea/
 *.swp
+
+# Brainstorming companion
+.superpowers/

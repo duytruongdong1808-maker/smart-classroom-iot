@@ -1,0 +1,112 @@
+<style>
+  #st{--bg:#f1f5f4;--card:#fff;--card2:#f7faf9;--ink:#0f1a16;--muted:#5b6b64;--line:#dfe6e3;--accent:#2e6a4f;--heat:#c2410c;--water:#0369a1;--good:#15803d;--warn:#b45309;--bad:#b91c1c;--info:#0369a1}
+  #st.dark{--bg:#0c1210;--card:#141c19;--card2:#1a2420;--ink:#e6eeea;--muted:#93a49c;--line:#26332e;--accent:#5fbf8f;--heat:#fb923c;--water:#38bdf8;--good:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#38bdf8}
+  .st-wrap{container-type:inline-size}
+  #st{font:13px/1.45 "Source Sans 3",system-ui,sans-serif;color:var(--ink);background:var(--bg);border-radius:12px;padding:16px;display:grid;gap:12px}
+  #st *{box-sizing:border-box}
+  #st .ic{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:-2px}
+  #st .pn{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}
+  #st h3{margin:0 0 6px;font:600 15px "Barlow Semi Condensed",system-ui;color:var(--ink)}
+  #st .muted{color:var(--muted)}
+  #st .mono{font-family:"JetBrains Mono",monospace;font-variant-numeric:tabular-nums}
+  #st .head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+  #st .head b{font:700 24px "Barlow Semi Condensed",system-ui;display:block;color:var(--ink)}
+  #st .tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #st .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;padding:3px;background:var(--card);gap:2px}
+  #st .seg span{padding:4px 10px;border-radius:7px;color:var(--muted);font-weight:600;font-size:12px}
+  #st .seg .on{background:var(--accent);color:var(--card)}
+  #st .btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:5px 10px;font-weight:600;font-size:12px;color:var(--ink);display:inline-flex;gap:6px;align-items:center}
+  #st .btn .n{background:var(--accent);color:var(--card);border-radius:99px;padding:0 6px;font-size:11px}
+  #st .tog{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  #st .tog i{width:30px;height:17px;border-radius:99px;background:var(--accent);position:relative}
+  #st .tog i::after{content:"";position:absolute;right:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--card)}
+  #st .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  #st .kpi .l{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;display:flex;gap:6px;align-items:center}
+  #st .kpi .v{font:600 30px/1.1 "Barlow Semi Condensed",system-ui;margin-top:4px}
+  #st .kpi .d{font-size:12px;font-weight:600}
+  #st .row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}
+  #st .legend{display:flex;gap:12px;font-size:12px;color:var(--muted)}
+  #st .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  #st table{width:100%;border-collapse:collapse;font-size:12.5px}
+  #st th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);font-weight:600}
+  #st td{padding:6px;border-bottom:1px solid var(--line)}
+  #st .pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px}
+  #st .crit{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+  #st .warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+  #st .info{color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)}
+  #st .open{color:var(--ink);font-weight:700}
+  #st .hbar{display:grid;grid-template-columns:130px 1fr 34px;gap:8px;align-items:center;padding:5px 0;font-size:12.5px}
+  #st .track{height:10px;background:var(--card2);border-radius:5px;overflow:hidden;display:flex}
+  #st .note{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:9px;padding:6px 10px}
+  @container (max-width:1000px){#st .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#st .row{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<h2>Streamlit "Classroom events" — bản chi tiết</h2>
+<p class="subtitle">Bỏ sidebar để lấy chỗ: khoảng thời gian là nút chọn nhanh, các filter còn lại gom vào nút "Bộ lọc" (popover). Bấm nút bên dưới để xem dark.</p>
+<p><button onclick="document.getElementById('st').classList.toggle('dark')" style="padding:6px 12px;border-radius:8px;cursor:pointer">Đổi light ↔ dark</button></p>
+
+<div class="st-wrap"><div id="st">
+  <div class="head">
+    <div><b>Sự kiện lớp học</b><span class="muted">Bộ phát hiện theo luật (N06) · classroom.db · cập nhật 10:45:12</span></div>
+    <div class="tools">
+      <div class="seg"><span>1 giờ</span><span>6 giờ</span><span class="on">24 giờ</span><span>7 ngày</span><span>Tất cả</span></div>
+      <span class="btn"><svg class="ic" viewBox="0 0 24 24"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>Bộ lọc <span class="n">2</span></span>
+      <span class="tog"><i></i>Tự làm mới 5 s</span>
+    </div>
+  </div>
+
+  <div class="kpis">
+    <div class="pn kpi"><div class="l"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Sự kiện</div><div class="v">27</div><div class="d muted">trong 24 giờ</div></div>
+    <div class="pn kpi"><div class="l"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Đang mở</div><div class="v" style="color:var(--warn)">2</div><div class="d muted">nhiệt độ cao · quạt chạy lâu</div></div>
+    <div class="pn kpi"><div class="l"><svg class="ic" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></svg>Nghiêm trọng</div><div class="v" style="color:var(--bad)">3</div><div class="d muted">≥ 35 °C hoặc node offline</div></div>
+    <div class="pn kpi"><div class="l"><svg class="ic" viewBox="0 0 24 24"><path d="M5 22h14M5 2h14M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/></svg>Thời lượng TB</div><div class="v">6 min 40 s</div><div class="d muted">các sự kiện đã đóng</div></div>
+  </div>
+
+  <div class="pn">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h3>Dòng thời gian</h3><div class="legend"><span><i style="background:var(--bad)"></i>Critical</span><span><i style="background:var(--warn)"></i>Warning</span><span><i style="background:var(--info)"></i>Info</span></div></div>
+    <svg viewBox="0 0 900 150" style="width:100%;height:150px">
+      <g font-size="11" fill="var(--muted)"><text x="0" y="30">Nhiệt độ cao</text><text x="0" y="62">Node offline</text><text x="0" y="94">Quạt chạy quá lâu</text><text x="0" y="126">Có người, đèn tắt</text></g>
+      <g stroke="var(--line)"><line x1="130" x2="900" y1="42" y2="42"/><line x1="130" x2="900" y1="74" y2="74"/><line x1="130" x2="900" y1="106" y2="106"/></g>
+      <rect x="300" y="18" width="70" height="18" rx="4" fill="var(--warn)"/><rect x="560" y="18" width="40" height="18" rx="4" fill="var(--bad)"/><rect x="820" y="18" width="80" height="18" rx="4" fill="var(--warn)"/>
+      <rect x="460" y="50" width="22" height="18" rx="4" fill="var(--bad)"/><rect x="700" y="50" width="12" height="18" rx="4" fill="var(--bad)"/>
+      <rect x="330" y="82" width="130" height="18" rx="4" fill="var(--warn)"/><rect x="800" y="82" width="100" height="18" rx="4" fill="var(--warn)"/>
+      <rect x="180" y="114" width="40" height="18" rx="4" fill="var(--info)"/><rect x="640" y="114" width="30" height="18" rx="4" fill="var(--info)"/>
+      <line x1="899" x2="899" y1="10" y2="140" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".5"/>
+      <g font-size="10" fill="var(--muted)" font-family="JetBrains Mono"><text x="130" y="148">11:00</text><text x="320" y="148">17:00</text><text x="510" y="148">23:00</text><text x="700" y="148">05:00</text><text x="868" y="148">now</text></g>
+    </svg>
+  </div>
+
+  <div class="row">
+    <div class="pn">
+      <h3>Nhiệt độ &amp; độ ẩm</h3>
+      <svg viewBox="0 0 600 170" style="width:100%;height:170px">
+        <g stroke="var(--line)"><line x1="30" x2="570" y1="20" y2="20"/><line x1="30" x2="570" y1="70" y2="70"/><line x1="30" x2="570" y1="120" y2="120"/></g>
+        <rect x="150" y="12" width="50" height="128" fill="var(--heat)" opacity=".1"/><rect x="370" y="12" width="30" height="128" fill="var(--heat)" opacity=".1"/><rect x="535" y="12" width="35" height="128" fill="var(--heat)" opacity=".1"/>
+        <line x1="30" x2="570" y1="55" y2="55" stroke="var(--heat)" stroke-dasharray="4 4" opacity=".7"/>
+        <path d="M30 110 L80 96 L130 70 L170 46 L210 62 L260 90 L310 100 L360 70 L385 40 L420 72 L470 98 L520 70 L550 44 L570 50" fill="none" stroke="var(--heat)" stroke-width="2.2"/>
+        <path d="M30 60 L120 66 L200 58 L300 72 L400 66 L500 78 L570 74" fill="none" stroke="var(--water)" stroke-width="1.7"/>
+        <g font-size="10" fill="var(--muted)" font-family="JetBrains Mono"><text x="0" y="24">34°</text><text x="0" y="74">30°</text><text x="0" y="124">26°</text></g>
+      </svg>
+      <span class="muted" style="font-size:12px">Vùng tô = sự kiện nhiệt độ cao · nét đứt = ngưỡng bật quạt hiện tại</span>
+    </div>
+    <div class="pn">
+      <h3>Theo loại sự kiện</h3>
+      <div class="hbar"><span>Nhiệt độ cao</span><span class="track"><i style="width:18%;background:var(--bad)"></i><i style="width:42%;background:var(--warn)"></i></span><span class="mono">11</span></div>
+      <div class="hbar"><span>Quạt chạy lâu</span><span class="track"><i style="width:40%;background:var(--warn)"></i></span><span class="mono">7</span></div>
+      <div class="hbar"><span>Có người, đèn tắt</span><span class="track"><i style="width:30%;background:var(--info)"></i></span><span class="mono">6</span></div>
+      <div class="hbar"><span>Node offline</span><span class="track"><i style="width:16%;background:var(--bad)"></i></span><span class="mono">3</span></div>
+      <table style="margin-top:6px"><tr><th>Loại</th><th>Mở</th><th style="text-align:right">TB</th></tr><tr><td>Nhiệt độ cao</td><td class="open">1</td><td class="mono" style="text-align:right">8 min</td></tr><tr><td>Quạt chạy lâu</td><td class="open">1</td><td class="mono" style="text-align:right">31 min</td></tr></table>
+    </div>
+  </div>
+
+  <div class="pn">
+    <h3>Nhật ký sự kiện</h3>
+    <table>
+      <tr><th>Bắt đầu</th><th>Kết thúc</th><th>Sự kiện</th><th>Mức độ</th><th>Trạng thái</th><th>Node</th><th style="text-align:right">Giá trị</th><th style="text-align:right">Thời lượng</th></tr>
+      <tr><td class="mono">10:42:05</td><td class="muted">—</td><td>Nhiệt độ cao</td><td><span class="pill warn">WARNING</span></td><td class="open">● OPEN</td><td class="mono">uno_control_01</td><td class="mono" style="text-align:right">31.2</td><td class="mono" style="text-align:right">3 min 7 s</td></tr>
+      <tr><td class="mono">10:30:41</td><td class="mono">10:30:53</td><td>Node offline</td><td><span class="pill crit">CRITICAL</span></td><td class="muted">CLOSED</td><td class="mono">uno_sensor_01</td><td class="mono" style="text-align:right">12</td><td class="mono" style="text-align:right">12 s</td></tr>
+      <tr><td class="mono">09:58:10</td><td class="mono">09:59:40</td><td>Có người, đèn tắt</td><td><span class="pill info">INFO</span></td><td class="muted">CLOSED</td><td class="mono">uno_control_01</td><td class="mono" style="text-align:right">1</td><td class="mono" style="text-align:right">1 min 30 s</td></tr>
+    </table>
+  </div>
+  <div class="note">Đổi theme ở Streamlit: menu ⋮ → Settings → Light / Dark / System. Biểu đồ Plotly tự đổi bảng màu theo theme đang chọn.</div>
+</div></div>
