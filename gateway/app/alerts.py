@@ -5,7 +5,6 @@ import logging
 import smtplib
 import time
 from email.message import EmailMessage
-import httpx
 from .config import setting, configured
 from .storage import now
 
@@ -85,24 +84,8 @@ class Alerts:
                     latency_ms=latency))
 
     async def send(self, message):
-        """Send an alert through each configured channel."""
+        """Send an alert by email, or log it when email is not configured."""
         results = []
-        token, chat = setting('ALERT_TELEGRAM_BOT_TOKEN'), setting(
-            'ALERT_TELEGRAM_CHAT_ID')
-        if configured(token) and configured(chat):
-            try:
-                async with httpx.AsyncClient(timeout=10) as client:
-                    response = await client.post(
-                        f'https://api.telegram.org/bot{token}/sendMessage',
-                        json={'chat_id': chat, 'text': message},
-                    )
-                    response.raise_for_status()
-                    if not response.json().get('ok'):
-                        raise ValueError('Telegram rejected message')
-                results.append(('telegram', True))
-            except Exception:
-                log.warning('Telegram delivery failed')
-                results.append(('telegram', False))
         host, user, password, recipient = (setting(k) for k in (
             'ALERT_EMAIL_SMTP_HOST', 'ALERT_EMAIL_USER',
             'ALERT_EMAIL_PASSWORD', 'ALERT_EMAIL_TO'))

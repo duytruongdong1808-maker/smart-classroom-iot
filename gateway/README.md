@@ -39,8 +39,9 @@ See `docs/api-contract.md` for exact payloads, accepted commands, and the state 
 - `COREIOT_HOST`, `COREIOT_MQTT_PORT` (1883), `COREIOT_DEVICE_TOKEN`: CoreIOT MQTT username token. Disabled with missing or placeholder host/token; permitted RPC methods are `set_mode`, `set_temperature_threshold`, and `set_automation_policy`.
 - `TB_LOCAL_HOST`, `TB_LOCAL_PORT` (1884), `TB_LOCAL_TOKEN`: optional local ThingsBoard telemetry and attribute forwarding. These names are not yet in the lead-owned `.env.example`.
 - `ALERT_TEMP_C` (32): high-temperature trigger. Re-arms at 30 C and has a 10-minute cooldown. An offline alert is generated once after 30 seconds without a state report.
-- `ALERT_TELEGRAM_BOT_TOKEN`, `ALERT_TELEGRAM_CHAT_ID`: Telegram Bot API delivery.
-- `ALERT_EMAIL_SMTP_HOST`, `ALERT_EMAIL_SMTP_PORT` (587), `ALERT_EMAIL_USER`, `ALERT_EMAIL_PASSWORD`, `ALERT_EMAIL_TO`: SMTP with STARTTLS. With no configured notification channel, alerts are logged. One alert row is recorded per attempted channel.
+- `ALERT_EMAIL_SMTP_HOST`, `ALERT_EMAIL_SMTP_PORT` (587), `ALERT_EMAIL_USER`, `ALERT_EMAIL_PASSWORD`, `ALERT_EMAIL_TO`: Gmail SMTP with STARTTLS (`smtp.gmail.com:587`). With email unconfigured, alerts are logged. One alert row is recorded per delivery attempt.
+
+For Gmail, enable Google 2-Step Verification and create an App Password at https://myaccount.google.com/apppasswords (if allowed by your account policy). Set `ALERT_EMAIL_USER` to the sender Gmail address, `ALERT_EMAIL_PASSWORD` to that App Password (not your Google sign-in password), and `ALERT_EMAIL_TO` to the recipient address. Keep credentials in the local `.env` and restart the gateway after changes. Gmail delivery requires Internet access; enable Gmail notifications on the receiving phone to see alerts promptly. See [Google's App Password instructions](https://support.google.com/accounts/answer/185833).
 
 Both MQTT host settings accept a bare hostname, `host:port`, or a URL such as `https://app.coreiot.io/`. Schemes and paths are stripped; they do not enable TLS. The explicit port setting wins, including its default above. If it is set to an empty string, an embedded port is used, falling back to 1883.
 
@@ -54,4 +55,4 @@ MQTT publishing is asynchronous and best effort, with reconnect backoff. Each co
 D:\HCMUT\HK261\IOT\smart-classroom-iot\.venv\Scripts\python.exe -m pytest tests/gateway -q
 ```
 
-Tests use temporary databases inside `tests/gateway`, FastAPI TestClient, an in-process amqtt broker and fake MQTT client, and a live uvicorn/simulator smoke test. The gateway and simulator have been exercised locally; real UNO hardware, CoreIOT, ThingsBoard, Telegram, and SMTP delivery have not been verified.
+Tests use temporary databases inside `tests/gateway`, FastAPI TestClient, an in-process amqtt broker and fake MQTT client, and a live uvicorn/simulator smoke test. The gateway and simulator have been exercised locally; real UNO hardware, CoreIOT, ThingsBoard, and Gmail SMTP delivery have not been verified.
