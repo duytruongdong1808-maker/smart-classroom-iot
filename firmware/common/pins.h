@@ -19,8 +19,8 @@
 #define PIN_PIR D3          // GPIO6, yellow wire of the D3/D4 Grove port
 
 // ---- UNO #2 (control node) ----
-#define PIN_FAN D3          // GPIO6, PWM to the fan module's driver input (never drive a motor from a GPIO)
-#define PIN_CLASS_LIGHT D4  // GPIO7, data line of the external RGB LED module (WS2812, "classroom light")
+#define PIN_FAN D3          // GPIO6, yellow wire of the D4-D3 Grove port, to the fan module's driver input (never drive a motor from a GPIO)
+#define PIN_CLASS_LIGHT D5  // GPIO8, yellow wire of the D6-D5 Grove port, data line of the 4-LED RGB module (WS2812, "classroom light")
 #define CLASS_LIGHT_PIXELS 4
 
 // I2C addresses

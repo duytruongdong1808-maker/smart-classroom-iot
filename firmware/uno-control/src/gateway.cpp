@@ -22,10 +22,12 @@ static QueueHandle_t outbound;
 static QueueHandle_t commands;
 static volatile uint32_t lastOk;
 static volatile bool everOk;
+// At most one state report waits in the queue; a newer snapshot is skipped until the worker takes it.
+static volatile bool statePending;
 
-static void enqueue(const char *path, const String &body, bool priority = false) {
+static bool enqueue(const char *path, const String &body, bool priority = false) {
   if (body.length() >= sizeof(Item::body)) {
-    return;
+    return false;
   }
   Item item = {};
   strlcpy(item.path, path, sizeof(item.path));
@@ -33,11 +35,20 @@ static void enqueue(const char *path, const String &body, bool priority = false)
   BaseType_t result = priority ? xQueueSendToFront(outbound, &item, 0) : xQueueSend(outbound, &item, 0);
   if (result != pdTRUE) {
     Serial.printf("[gw] queue full path=%s\n", path);
+    return false;
   }
+  return true;
 }
 
 void gatewayState(const String &json) {
-  enqueue("/api/state", json);
+  if (statePending) {
+    return;
+  }
+  // Set before enqueue so the worker's clear cannot be overwritten afterwards.
+  statePending = true;
+  if (!enqueue("/api/state", json)) {
+    statePending = false;
+  }
 }
 
 void gatewayTelemetry(const String &json) {
@@ -91,12 +102,15 @@ static void worker(void *) {
     if (xQueueReceive(outbound, &item, portMAX_DELAY) != pdTRUE) {
       continue;
     }
+    if (!strcmp(item.path, "/api/state")) {
+      statePending = false;
+    }
     if (WiFi.status() != WL_CONNECTED) {
       continue;
     }
     HTTPClient http;
-    http.setConnectTimeout(500);
-    http.setTimeout(700);
+    http.setConnectTimeout(2000);
+    http.setTimeout(2500);
     uint32_t start = millis();
     if (!http.begin(String(GATEWAY_URL) + item.path)) {
       continue;

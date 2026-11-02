@@ -21,6 +21,7 @@ void setup() {
   controlBegin();
   outputsBegin();
   WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false); // modem sleep makes the radio miss ESP-NOW frames from UNO #1
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   Serial.printf("[wifi] MAC=%s\n", WiFi.macAddress().c_str());

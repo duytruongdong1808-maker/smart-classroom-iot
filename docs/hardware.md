@@ -34,6 +34,8 @@ Safety: never drive the fan directly from a GPIO; use the fan module's driver (o
 
 Pins are defined in `firmware/common/pins.h`. Every module also needs its GND to the board GND and its VCC to the supply printed on the module.
 
+Grove ports as printed on the board ([OhStem pinout](https://docs.ohstem.vn/en/latest/yolo_uno/yolo_uno_khoi_lenh/gioi_thieu_yolo_uno.html)): analog A6-A3, A3-A2, A2-A1, A1-A0; digital D10-D9, D8-D7, D6-D5, D4-D3; I2C1..I2C4 (all GPIO11/12). In a port named "X - Y" the yellow wire is Y and the white wire is X. Neighbouring analog ports share a pin (A1-A0 and A2-A1 both use A1), so never use two overlapping ports together.
+
 ### UNO #1 - sensor node
 
 | Module | Module pin | Yolo UNO pin | GPIO | Notes |
@@ -47,6 +49,6 @@ Pins are defined in `firmware/common/pins.h`. Every module also needs its GND to
 | Module | Module pin | Yolo UNO pin | GPIO | Notes |
 |---|---|---|---|---|
 | LCD 1602 (I2C backpack) | SDA / SCL | I2C port (A4 / A5) | 11 / 12 | address auto-detected: 0x27, 0x3F or 0x21 |
-| Fan module | IN / PWM | D3 | 6 | through the module's driver; fan power from 5 V, not from the pin |
-| RGB LED module ("classroom light") | DIN | D4 | 7 | WS2812, 4 pixels |
+| Fan module | IN / PWM | Grove port D4-D3 (yellow wire = D3) | 6 | through the module's driver; motor current comes from the port's VCC wire, not from the signal pin |
+| RGB LED module ("classroom light") | DIN | Grove port D6-D5 (yellow wire = D5) | 8 | WS2812, 4 pixels (kit 4-LED RGB module) |
 | Status | on-board RGB | - | 45 | green ok, blue no gateway, red stale data, purple OTA |

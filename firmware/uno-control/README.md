@@ -40,7 +40,7 @@ Both OTA paths use the configured token and reboot on success. Do not use the ex
 - `src/outputs.cpp` drives the fan, classroom light, status LED and LCD.
 - `src/web_ui.cpp` serves the local API and `include/web_page.h` contains the embedded page. Local commands are passed to the control loop.
 - `src/ota.cpp` handles ArduinoOTA, HTTP updates and rollback confirmation.
-- `src/gateway.cpp` runs HTTP on a separate FreeRTOS task with a bounded outgoing queue and short connect/read timeouts. It sends telemetry, polls via state reports, and submits ACKs. Queue overflow and failed requests are logged; gateway command redelivery can recover a lost ACK. Telemetry is not stored for replay.
+- `src/gateway.cpp` runs HTTP on a separate FreeRTOS task with a bounded outgoing queue and 2 s / 2.5 s connect/read timeouts; at most one state report waits in the queue, newer snapshots are skipped until it is taken. It sends telemetry, polls via state reports, and submits ACKs. Queue overflow and failed requests are logged; gateway command redelivery can recover a lost ACK. Telemetry is not stored for replay.
 - `include/json_utils.h` provides JSON serialization shared by the modules.
 - Module headers live in `include/`, matching `firmware/uno-sensor`.
 - AUTO uses 30/28 °C fan hysteresis and an occupancy timeout of 60 seconds by default. A stale or invalid temperature forces the fan off in AUTO. MANUAL keeps the requested output states until another command or reboot. Mode, thresholds, and timeout persist in NVS; output states and ACK cache do not persist.
