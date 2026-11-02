@@ -13,7 +13,7 @@ Status: v2 (2026-10-30). Both boards must run protocol v2 firmware; the packet l
 | Command timeout | 5 s after `issued_at` |
 | Command redelivery | if no ACK 1.5 s after a delivery, redeliver; max 3 deliveries |
 | Fan thresholds (defaults) | `fan_on_c` 30.0, `fan_off_c` 28.0 |
-| `light_off_timeout_s` (default / range) | 60 / 10..3600 |
+| `light_off_timeout_s` (default / range) | 10 / 10..3600 (occupancy timeout for light and fan) |
 | TinyML uncertainty cut-off | top-class probability < 0.6 -> `UNCERTAIN` |
 
 ## 1. Telemetry (UNO #1 -> UNO #2 -> gateway)
@@ -91,7 +91,7 @@ Idempotency: UNO #2 remembers the last 16 `command_id`s with their ACK and re-se
 
 ## 5. Control state machine (UNO #2 is the only authority)
 
-- AUTO: fan ON when `temperature >= fan_on_c`, OFF when `temperature <= fan_off_c` (hysteresis, keeps state in between). Light ON while occupied: `pir` true or `tinyml_prediction == ACTIVE` seen within the last `light_off_timeout_s`; OFF after that.
+- AUTO: occupied means `pir` true or `tinyml_prediction == ACTIVE` seen within the last `light_off_timeout_s`. Light ON while occupied, OFF after that. Fan OFF when not occupied; while occupied, ON when `temperature >= fan_on_c`, OFF when `temperature <= fan_off_c` (hysteresis, keeps state in between).
 - MANUAL: outputs change only through `set_light_state` / `set_fan_state`; thresholds and policy may still be updated.
 - In AUTO, `set_light_state` / `set_fan_state` are rejected with `MODE_AUTO`.
 - CoreIOT rule chains may only send `set_temperature_threshold`, `set_automation_policy`, `set_mode`; the gateway refuses other types from `source = coreiot`.

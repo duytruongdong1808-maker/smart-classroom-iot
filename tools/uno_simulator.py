@@ -27,7 +27,7 @@ class Simulator:
             fan='OFF',
             fan_on_c=30.0,
             fan_off_c=28.0,
-            light_off_timeout_s=60,
+            light_off_timeout_s=10,
             last_command_id=None,
             data_age_ms=None,
             sensor_stale=True,
@@ -71,14 +71,15 @@ class Simulator:
             (t - self.last_sample) * 1000)
         s['sensor_stale'] = s['data_age_ms'] is None or s['data_age_ms'] > max(10000, 2.5 * self.telemetry['sampling_interval_ms'])
         if s['mode'] == 'AUTO':
-            if s['sensor_stale']:
+            occupied = self.last_occupied is not None and t - \
+                self.last_occupied <= s['light_off_timeout_s']
+            if s['sensor_stale'] or not occupied:
                 s['fan'] = 'OFF'
             elif self.telemetry['temperature'] >= s['fan_on_c']:
                 s['fan'] = 'ON'
             elif self.telemetry['temperature'] <= s['fan_off_c']:
                 s['fan'] = 'OFF'
-            s['light'] = 'ON' if self.last_occupied is not None and t - \
-                self.last_occupied <= s['light_off_timeout_s'] else 'OFF'
+            s['light'] = 'ON' if occupied else 'OFF'
 
     def execute(self, command):
         """Execute a command or return its cached acknowledgement."""

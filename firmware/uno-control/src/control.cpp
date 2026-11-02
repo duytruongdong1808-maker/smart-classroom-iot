@@ -17,7 +17,7 @@ static bool fanOn;
 static uint32_t occupiedAt;
 static float fanOnC = 30;
 static float fanOffC = 28;
-static uint32_t lightTimeout = 60;
+static uint32_t lightTimeout = 10; // occupancy timeout for both light and fan in AUTO
 static String lastCommand;
 static Preferences prefs;
 
@@ -33,7 +33,7 @@ void controlBegin() {
   manualMode = prefs.getBool("manual", false);
   fanOnC = prefs.getFloat("on", 30);
   fanOffC = prefs.getFloat("off", 28);
-  lightTimeout = prefs.getUInt("timeout", 60);
+  lightTimeout = prefs.getUInt("timeout", 10);
 }
 
 bool controlManual() {
@@ -61,15 +61,16 @@ void controlUpdate() {
   if (manualMode) {
     return;
   }
+  bool occupied = occupiedSeen && uint32_t(millis() - occupiedAt) <= lightTimeout * 1000UL;
   const TelemetryPacket &latest = espnowLatest();
-  if (espnowStale() || !(latest.flags & TF_TEMP_VALID)) {
+  if (!occupied || espnowStale() || !(latest.flags & TF_TEMP_VALID)) {
     fanOn = false;
   } else if (latest.temperature >= fanOnC) {
     fanOn = true;
   } else if (latest.temperature <= fanOffC) {
     fanOn = false;
   }
-  lightOn = occupiedSeen && uint32_t(millis() - occupiedAt) <= lightTimeout * 1000UL;
+  lightOn = occupied;
 }
 
 void controlStateJson(JsonObject object) {
