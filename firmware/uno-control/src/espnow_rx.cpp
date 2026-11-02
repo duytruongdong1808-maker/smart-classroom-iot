@@ -37,8 +37,7 @@ bool espnowHasTelemetry() {
   return haveTelemetry;
 }
 
-// A low-power sensor reports only every sampling interval, so allow 2.5 intervals
-// before calling its data stale (contract section 0).
+// Allow 2.5 sampling intervals before calling data stale (contract section 0).
 static uint32_t staleAfterMs() {
   uint32_t scaled = latest.sampling_interval_ms / 2 * 5;
   return scaled > STALE_MIN_MS ? scaled : STALE_MIN_MS;
@@ -97,14 +96,6 @@ void espnowTelemetryJson(JsonObject object, const TelemetryPacket &packet) {
     object["tinyml_confidence"] = nullptr;
   }
   object["sampling_interval_ms"] = packet.sampling_interval_ms;
-  object["low_power"] = bool(packet.flags & TF_LOW_POWER);
-  if (packet.battery_mv) {
-    object["battery_mv"] = packet.battery_mv;
-  } else {
-    object["battery_mv"] = nullptr;
-  }
-  object["wake_count"] = packet.wake_count;
-  object["awake_ms"] = packet.awake_ms;
 }
 
 static void queueConfigSender(const uint8_t *mac) {

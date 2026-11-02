@@ -29,7 +29,7 @@ Add `dashboard/event-detector` to Python's import path, then `import queries`. A
 
 - `events(db_path=None, start_ts=None, end_ts=None, node_ids=None, types=None, severities=None, statuses=None)` returns `id, type, severity, start_ts, end_ts, value, status, node_id, details`.
 - `event_stats(db_path=None, start_ts=None, end_ts=None, node_ids=None, types=None, severities=None, statuses=None)` returns `type, count, mean_duration_seconds, open_count`. Duration is the mean of closed events only; it is NaN when no closed durations exist.
-- `telemetry(db_path=None, start_ts=None, end_ts=None, node_id=None, limit=5000)` returns `id, node_id, sequence, sample_uptime_ms, temperature, humidity, light_raw, pir, tinyml_prediction, tinyml_confidence, sampling_interval_ms, low_power, battery_mv, wake_count, awake_ms, gateway_received_at`.
+- `telemetry(db_path=None, start_ts=None, end_ts=None, node_id=None, limit=5000)` returns `id, node_id, sequence, sample_uptime_ms, temperature, humidity, light_raw, pir, tinyml_prediction, tinyml_confidence, sampling_interval_ms, gateway_received_at`.
 - `device_state(db_path=None, start_ts=None, end_ts=None, limit=5000)` returns `id, node_id, fw_version, mode, light, fan, fan_on_c, fan_off_c, light_off_timeout_s, last_command_id, data_age_ms, sensor_stale, espnow_rx, espnow_lost, ip, rssi, uptime_ms, reported_at`.
 - `nodes(db_path=None)` returns `node_id` from the union of the available tables, sorted and deduplicated.
 

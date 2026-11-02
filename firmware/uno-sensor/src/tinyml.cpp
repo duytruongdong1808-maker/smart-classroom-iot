@@ -17,9 +17,9 @@ struct Sample {
   uint8_t valid;
 };
 
-RTC_DATA_ATTR static Sample window[10];
-RTC_DATA_ATTR static uint8_t count = 0;
-RTC_DATA_ATTR static uint8_t next = 0;
+static Sample window[10];
+static uint8_t count = 0;
+static uint8_t next = 0;
 
 #if TINYML_MODEL_AVAILABLE || defined(TINYML_FORCE_COMPILE)
 static uint8_t arena[TINYML_ARENA_SIZE] __attribute__((aligned(16)));

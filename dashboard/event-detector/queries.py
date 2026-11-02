@@ -13,8 +13,8 @@ COLUMNS = {
     'telemetry': [
         'id', 'node_id', 'sequence', 'sample_uptime_ms', 'temperature',
         'humidity', 'light_raw', 'pir', 'tinyml_prediction',
-        'tinyml_confidence', 'sampling_interval_ms', 'low_power', 'battery_mv',
-        'wake_count', 'awake_ms', 'gateway_received_at',
+        'tinyml_confidence', 'sampling_interval_ms',
+        'gateway_received_at',
     ],
     'device_state': [
         'id', 'node_id', 'fw_version', 'mode', 'light', 'fan', 'fan_on_c',
@@ -111,7 +111,7 @@ def telemetry(db_path=None, start_ts=None, end_ts=None, node_id=None,
 
     Columns: id, node_id, sequence, sample_uptime_ms, temperature, humidity,
     light_raw, pir, tinyml_prediction, tinyml_confidence, sampling_interval_ms,
-    low_power, battery_mv, wake_count, awake_ms, gateway_received_at.
+    gateway_received_at.
     """
     return _read('telemetry', db_path, start_ts, end_ts, {'node_id': node_id},
                  limit)

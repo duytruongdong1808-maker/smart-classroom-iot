@@ -14,8 +14,7 @@ def _create_gateway_tables(con):
             sample_uptime_ms INTEGER, temperature REAL, humidity REAL,
             light_raw INTEGER, pir INTEGER, tinyml_prediction TEXT,
             tinyml_confidence REAL, sampling_interval_ms INTEGER,
-            low_power INTEGER, battery_mv INTEGER, wake_count INTEGER,
-            awake_ms INTEGER, gateway_received_at TEXT
+            gateway_received_at TEXT
         )
     ''')
     con.execute('''
@@ -58,14 +57,13 @@ def _insert_samples(con, start):
                 INSERT INTO telemetry (
                     node_id, sequence, sample_uptime_ms, temperature,
                     humidity, light_raw, pir, tinyml_prediction,
-                    tinyml_confidence, sampling_interval_ms, low_power,
-                    battery_mv, wake_count, awake_ms, gateway_received_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    tinyml_confidence, sampling_interval_ms, gateway_received_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ''', (
                 'uno_sensor_01', i, i * 20000,
                 36 if hot else 26 + math.sin(i / 35),
                 60 + 4 * math.sin(i / 50), 1200, int(occupied),
-                'ACTIVE' if occupied else 'IDLE', .9, 20000, 0, None, 0, 0,
+                'ACTIVE' if occupied else 'IDLE', .9, 20000,
                 ts,
             ))
         con.execute('''

@@ -16,7 +16,7 @@
 // DHT20 sits on the A3/A6 Grove port, its own I2C bus: yellow wire = SCL, white = SDA.
 #define PIN_DHT_SCL A3      // GPIO4
 #define PIN_DHT_SDA A6      // GPIO13
-#define PIN_PIR D3          // GPIO6, yellow wire of the D3/D4 Grove port; RTC-capable -> deep-sleep ext0 wake source
+#define PIN_PIR D3          // GPIO6, yellow wire of the D3/D4 Grove port
 
 // ---- UNO #2 (control node) ----
 #define PIN_FAN D3          // GPIO6, PWM to the fan module's driver input (never drive a motor from a GPIO)

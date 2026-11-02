@@ -9,15 +9,12 @@
 #else
 #include "secrets.example.h"
 #endif
-#ifndef LP_INTERVAL_MS
-#define LP_INTERVAL_MS 60000
-#endif
 
-RTC_DATA_ATTR static uint32_t intervalMs = 0;
-RTC_DATA_ATTR static uint8_t cachedChannel = 0;
-RTC_DATA_ATTR static uint32_t lastConfigSeq = 0;
-RTC_DATA_ATTR static bool hasConfigSeq = false;
-RTC_DATA_ATTR static uint8_t deliveryFailures = 0;
+static uint32_t intervalMs = 0;
+static uint8_t cachedChannel = 0;
+static uint32_t lastConfigSeq = 0;
+static bool hasConfigSeq = false;
+static uint8_t deliveryFailures = 0;
 static volatile bool sendSuccess = false;
 static volatile bool sent = false;
 static bool ready = false;
@@ -64,17 +61,12 @@ static void onReceive(const uint8_t *sender, const uint8_t *data, int len) {
   lastConfigSeq = config.config_seq;
   hasConfigSeq = true;
   intervalMs = config.sampling_interval_ms;
-#ifndef LOW_POWER
   persistInterval = true;
-#endif
   Serial.printf("[config] interval_ms=%lu\n", (unsigned long)intervalMs);
 }
 
 void configBegin() {
   if (intervalMs < SAMPLING_INTERVAL_MIN_MS || intervalMs > SAMPLING_INTERVAL_MAX_MS) {
-#ifdef LOW_POWER
-    intervalMs = LP_INTERVAL_MS;
-#else
     Preferences prefs;
     if (prefs.begin("sensor", true)) {
       intervalMs = prefs.getUInt("interval", SAMPLING_INTERVAL_DEFAULT_MS);
@@ -82,7 +74,6 @@ void configBegin() {
     } else {
       intervalMs = SAMPLING_INTERVAL_DEFAULT_MS;
     }
-#endif
     if (intervalMs < SAMPLING_INTERVAL_MIN_MS || intervalMs > SAMPLING_INTERVAL_MAX_MS) {
       intervalMs = SAMPLING_INTERVAL_DEFAULT_MS;
     }
@@ -90,7 +81,6 @@ void configBegin() {
 }
 
 uint32_t samplingInterval() {
-#ifndef LOW_POWER
   if (persistInterval) {
     persistInterval = false;
     Preferences prefs;
@@ -99,7 +89,6 @@ uint32_t samplingInterval() {
       prefs.end();
     }
   }
-#endif
   return intervalMs;
 }
 
@@ -145,9 +134,6 @@ void radioBegin() {
     Serial.printf("[espnow] channel error=%d\n", result);
     return;
   }
-#ifdef LOW_POWER
-  WiFi.setSleep(true);
-#endif
   if (esp_now_init() != ESP_OK) {
     Serial.println("[espnow] init failed");
     return;
@@ -210,9 +196,7 @@ void radioWait() {
       deliveryFailures = 0;
       cachedChannel = 0;
       radioEnd();
-#ifndef LOW_POWER
       radioBegin();
-#endif
     }
   }
 }

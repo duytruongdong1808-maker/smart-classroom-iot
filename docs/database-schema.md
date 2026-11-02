@@ -1,10 +1,10 @@
 # Database Schema
 
-SQLite, WAL mode, one shared DB (`SQLITE_PATH`, default `./data/classroom.db`). Status: LOCKED v1. Timestamps are ISO 8601 UTC text (`2026-11-05T08:30:00.123Z`).
+SQLite, WAL mode, one shared DB (`SQLITE_PATH`, default `./data/classroom.db`). Schema: v2 (2026-10-30). Timestamps are ISO 8601 UTC text (`2026-11-05T08:30:00.123Z`). Existing databases remain readable; extra historical columns stay on disk and are excluded from telemetry API responses and dashboard queries.
 
 | Table | Writer (owner) | Columns |
 |---|---|---|
-| `telemetry` | gateway (`gateway/storage`) | id INTEGER PK, node_id, sequence, sample_uptime_ms, temperature REAL NULL, humidity REAL NULL, light_raw INT NULL, pir INT, tinyml_prediction TEXT NULL, tinyml_confidence REAL NULL, sampling_interval_ms INT, low_power INT, battery_mv INT NULL, wake_count INT, awake_ms INT, gateway_received_at |
+| `telemetry` | gateway (`gateway/storage`) | id INTEGER PK, node_id, sequence, sample_uptime_ms, temperature REAL NULL, humidity REAL NULL, light_raw INT NULL, pir INT, tinyml_prediction TEXT NULL, tinyml_confidence REAL NULL, sampling_interval_ms INT, gateway_received_at |
 | `device_state` | gateway | id INTEGER PK, node_id, fw_version, mode, light, fan, fan_on_c, fan_off_c, light_off_timeout_s, last_command_id NULL, data_age_ms NULL, sensor_stale INT, espnow_rx, espnow_lost, ip, rssi, uptime_ms, reported_at |
 | `commands` | gateway | command_id TEXT PK, type, params (JSON text), source, issued_at, status, reason NULL, actual_state (JSON text) NULL, ack_at NULL, deliveries INT, last_delivered_at NULL |
 | `alerts` | gateway (T13) | id INTEGER PK, ts, type, message, channel, delivered INT, latency_ms INT NULL |

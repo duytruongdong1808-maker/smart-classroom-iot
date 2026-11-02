@@ -10,7 +10,6 @@
 | LCD 1602 (I2C) | [ ] |
 | RGB LED module (WS2812) | [ ] |
 | Mini fan module (with driver) | [ ] |
-| USB power meter / INA219 (Topic 10 measurements) | [ ] |
 | Cables | [ ] |
 
 ## Board facts (verified from the official OhStem board package)
@@ -41,8 +40,7 @@ Pins are defined in `firmware/common/pins.h`. Every module also needs its GND to
 |---|---|---|---|---|
 | DHT20 | SDA / SCL | Grove port A3/A6 (yellow = SCL on A3, white = SDA on A6) | 13 / 4 | own I2C bus, address 0x38; firmware also tries the swapped orientation |
 | Light sensor | OUT (analog) | Grove port A0/A1 (yellow wire = A0) | 1 | ADC1, works while the radio is on |
-| PIR | OUT | Grove port D3/D4 (yellow wire = D3) | 6 | RTC-capable: wakes the board from deep sleep (Topic 10) |
-| Battery divider (optional, Topic 10) | midpoint of 2 x 100 k divider | A1 | 2 | only when `BATTERY_ADC_PIN` is defined |
+| PIR | OUT | Grove port D3/D4 (yellow wire = D3) | 6 | motion input |
 
 ### UNO #2 - control node
 

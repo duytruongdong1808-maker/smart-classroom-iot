@@ -4,7 +4,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define PROTO_VERSION 1
+#define PROTO_VERSION 2
 #define NODE_ID_LEN 16
 
 enum MsgType : uint8_t {
@@ -23,15 +23,14 @@ enum TinyMlLabel : uint8_t {
 #define TF_TEMP_VALID (1u << 0)   // temperature + humidity valid (DHT20 read OK)
 #define TF_LIGHT_VALID (1u << 1)  // light_raw valid
 #define TF_TINYML_VALID (1u << 2) // tinyml_prediction/confidence valid
-#define TF_LOW_POWER (1u << 3)    // sender runs the Topic 10 low-power build
 
 #pragma pack(push, 1)
 struct TelemetryPacket {
   uint8_t msg_type;      // MSG_TELEMETRY
   uint8_t proto_version; // PROTO_VERSION
   char node_id[NODE_ID_LEN]; // NUL-terminated, e.g. "uno_sensor_01"
-  uint32_t sequence;         // monotonic per node, survives deep sleep (RTC memory)
-  uint32_t sample_uptime_ms; // ms since cold boot, including deep-sleep time
+  uint32_t sequence;         // monotonic per node until reboot
+  uint32_t sample_uptime_ms; // ms since boot
   float temperature;         // deg C
   float humidity;            // %RH
   int16_t light_raw;         // 12-bit ADC 0..4095
@@ -40,10 +39,6 @@ struct TelemetryPacket {
   uint8_t tinyml_prediction; // TinyMlLabel
   float tinyml_confidence;   // 0..1
   uint32_t sampling_interval_ms; // interval the sender currently uses
-  // Topic 10 (low-power) diagnostics; 0 when unknown / not applicable.
-  uint16_t battery_mv;
-  uint32_t wake_count;       // deep-sleep wake-ups since cold boot
-  uint32_t awake_ms;         // awake time of the previous duty cycle
 };
 
 struct ConfigPacket {

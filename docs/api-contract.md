@@ -1,6 +1,6 @@
 # API Contract (single source of truth)
 
-Status: LOCKED v1 (2026-10-29). Changes need both members' agreement and a bump of `proto_version` (ESP-NOW) or a new endpoint (HTTP).
+Status: v2 (2026-10-30). Both boards must run protocol v2 firmware; the packet layout differs from v1. Reflash UNO #1 and UNO #2 together.
 
 ## 0. Constants
 
@@ -8,7 +8,7 @@ Status: LOCKED v1 (2026-10-29). Changes need both members' agreement and a bump 
 |---|---|
 | Sensor sampling interval (default) | 2000 ms (range 1000..600000) |
 | UNO #2 state report / command poll interval | 1000 ms |
-| Sensor data max age (`sensor_stale`) | max(10000 ms, 2.5 x the sensor's `sampling_interval_ms`) so a 60 s low-power sensor is not stale between reports |
+| Sensor data max age (`sensor_stale`) | max(10000 ms, 2.5 x the sensor's `sampling_interval_ms`) to respect the configured reporting interval |
 | Node offline (gateway) | no state report for 10 s |
 | Command timeout | 5 s after `issued_at` |
 | Command redelivery | if no ACK 1.5 s after a delivery, redeliver; max 3 deliveries |
@@ -22,10 +22,10 @@ ESP-NOW struct: `TelemetryPacket` in `firmware/common/packets.h`. UNO #2 convert
 
 | Field | Type | Unit / range | Nullable | Notes |
 |---|---|---|---|---|
-| `proto_version` | int | 1 | no | |
+| `proto_version` | int | 2 | no | |
 | `node_id` | string | `uno_sensor_01` | no | |
-| `sequence` | int | monotonic per node | no | kept in RTC memory across deep sleep |
-| `sample_uptime_ms` | int | ms | no | since cold boot, includes deep-sleep time; NOT UTC |
+| `sequence` | int | monotonic per node | no | resets on reboot |
+| `sample_uptime_ms` | int | ms | no | since boot; NOT UTC |
 | `temperature` | float | deg C, -40..85 | yes | null when DHT20 read fails |
 | `humidity` | float | %, 0..100 | yes | |
 | `light_raw` | int | 12-bit ADC 0..4095 (higher = brighter) | yes | |
@@ -33,17 +33,12 @@ ESP-NOW struct: `TelemetryPacket` in `firmware/common/packets.h`. UNO #2 convert
 | `tinyml_prediction` | enum | `ACTIVE`, `IDLE`, `UNCERTAIN` | yes | null if inference unavailable |
 | `tinyml_confidence` | float | 0..1 | yes | |
 | `sampling_interval_ms` | int | | no | |
-| `low_power` | bool | | no | true when sent by the Topic 10 `lowpower` build |
-| `battery_mv` | int | mV | yes | null when 0 / unknown |
-| `wake_count` | int | | no | deep-sleep wake-ups since cold boot (0 in `dev` build) |
-| `awake_ms` | int | ms | no | awake time of the previous duty cycle (0 in `dev` build) |
 | `gateway_received_at` | string | ISO 8601 UTC | no | added by the gateway only, never by a board |
 
 ```json
-{"proto_version":1,"node_id":"uno_sensor_01","sequence":1042,"sample_uptime_ms":3600123,
+{"proto_version":2,"node_id":"uno_sensor_01","sequence":1042,"sample_uptime_ms":3600123,
  "temperature":29.4,"humidity":61.0,"light_raw":2150,"pir":true,
- "tinyml_prediction":"ACTIVE","tinyml_confidence":0.91,"sampling_interval_ms":2000,
- "low_power":false,"battery_mv":null,"wake_count":0,"awake_ms":0}
+ "tinyml_prediction":"ACTIVE","tinyml_confidence":0.91,"sampling_interval_ms":2000}
 ```
 
 ## 2. Device state report (UNO #2 -> gateway)
@@ -160,9 +155,9 @@ RPC `method` = command `type`, `params` = command params. The gateway queues it 
 ## 9. ESP-NOW constraints
 
 - Payload <= 250 bytes (static_assert in `packets.h`); explicit `proto_version`.
-- UNO #2 is on the Wi-Fi AP, so ESP-NOW uses the AP channel. UNO #1 finds it by scanning for `WIFI_SSID` at cold boot (cached in RTC memory in the low-power build) or uses `ESPNOW_CHANNEL` from `secrets.h` when non-zero.
-- UNO #1 sends unicast to `CONTROL_MAC` from `secrets.h`, or broadcast when it is all zero. UNO #2 accepts telemetry only for `proto_version == 1`.
-- UNO #2 sends `ConfigPacket` to the MAC it last received telemetry from. The low-power UNO #1 listens for 30 ms after each send.
+- UNO #2 is on the Wi-Fi AP, so ESP-NOW uses the AP channel. UNO #1 finds it by scanning for `WIFI_SSID` at cold boot or uses `ESPNOW_CHANNEL` from `secrets.h` when non-zero.
+- UNO #1 sends unicast to `CONTROL_MAC` from `secrets.h`, or broadcast when it is all zero. UNO #2 accepts telemetry only for `proto_version == 2`.
+- UNO #2 sends `ConfigPacket` to the MAC it last received telemetry from. UNO #1 keeps the radio running between samples and allows 30 ms for configuration after each send.
 
 ## 10. UNO #2 local web (T07)
 

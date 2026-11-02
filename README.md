@@ -1,6 +1,6 @@
 # Smart Classroom IoT
 
-HCMUT HK261 IoT course project (team of 2). Environment monitoring and energy management for a classroom using two OhStem Yolo UNO (ESP32-S3) boards, a PC gateway, and CoreIOT (ThingsBoard-based). Status: all software components are implemented; firmware builds, Python tests pass and the gateway + UIs run end to end against a simulator. Nothing has been verified on the real boards, CoreIOT, Telegram/SMTP or Docker yet (see [verification plan](docs/verification-plan.md)).
+HCMUT HK261 IoT course project (team of 2). Environment monitoring and energy management for a classroom using two OhStem Yolo UNO (ESP32-S3) boards, a PC gateway, and CoreIOT (ThingsBoard-based). Status: all software components are implemented; firmware builds, Python tests pass and the gateway + UIs run end to end against a simulator. Nothing has been verified on the real boards, CoreIOT, Gmail SMTP or Docker yet (see [verification plan](docs/verification-plan.md)).
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ python -m venv .venv
 | Component | Run | Notes |
 |---|---|---|
 | Firmware UNO #2 | `pio run -d firmware/uno-control -e dev -t upload` | copy `include/secrets.example.h` to `secrets.h` first; OTA: `-e ota` ([README](firmware/uno-control/README.md)) |
-| Firmware UNO #1 | `pio run -d firmware/uno-sensor -e dev -t upload` | `-e collect` for TinyML data, `-e lowpower` for Topic 10 ([README](firmware/uno-sensor/README.md)) |
+| Firmware UNO #1 | `pio run -d firmware/uno-sensor -e dev -t upload` | `-e collect` for TinyML data ([README](firmware/uno-sensor/README.md)) |
 | Gateway + UI (T08, T10) | `.venv\Scripts\python -m gateway.app` | open http://localhost:8000 |
 | Simulator (no boards) | `.venv\Scripts\python tools/uno_simulator.py` | stands in for UNO #1 + #2 |
 | Event detector (N06) | `.venv\Scripts\python dashboard/event-detector/detector.py` | |
@@ -54,9 +54,9 @@ python -m venv .venv
 | TinyML pipeline (T05) | `.venv\Scripts\python -m ai.tinyml.training.pipeline --dataset synthetic` | regenerates `firmware/uno-sensor/include/tinyml_model.h` |
 | ThingsBoard (N07) | see [thingsboard/README.md](thingsboard/README.md) | needs Docker |
 | CoreIOT (T11-T13) | see [coreiot/README.md](coreiot/README.md) | import rule chain + dashboard |
-| Tests | `.venv\Scripts\python -m pytest tests research/topic10-low-power/scripts -q` | |
+| Tests | `.venv\Scripts\python -m pytest tests -q` | |
 
-Wiring: [docs/hardware.md](docs/hardware.md). Topic 10 (Low-Power Design) research: [research/topic10-low-power](research/topic10-low-power/README.md).
+Wiring: [docs/hardware.md](docs/hardware.md).
 
 Copy `.env.example` to `.env` (never commit it).
 
