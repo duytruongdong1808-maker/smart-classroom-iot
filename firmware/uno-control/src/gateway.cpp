@@ -96,7 +96,7 @@ static void queueCommands(const String &response) {
   }
 }
 
-static void worker(void *) {
+void gatewayTask(void *) {
   Item item;
   for (;;) {
     if (xQueueReceive(outbound, &item, portMAX_DELAY) != pdTRUE) {
@@ -134,5 +134,4 @@ static void worker(void *) {
 void gatewayBegin() {
   outbound = xQueueCreate(QUEUE_CAPACITY, sizeof(Item));
   commands = xQueueCreate(QUEUE_CAPACITY, sizeof(Item));
-  xTaskCreatePinnedToCore(worker, "gateway", 8192, nullptr, 1, nullptr, 0);
 }

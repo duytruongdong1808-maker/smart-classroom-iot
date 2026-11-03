@@ -16,7 +16,6 @@ struct Received {
 static QueueHandle_t rxQueue;
 static QueueHandle_t configQueue;
 static SemaphoreHandle_t configMutex;
-static TaskHandle_t configTask;
 static TelemetryPacket latest = {};
 static uint8_t sensorMac[6];
 static uint8_t configMac[6];
@@ -99,16 +98,16 @@ void espnowTelemetryJson(JsonObject object, const TelemetryPacket &packet) {
 }
 
 static void queueConfigSender(const uint8_t *mac) {
-  if (xQueueSend(configQueue, mac, 0) == pdTRUE) {
-    xTaskNotifyGive(configTask);
-  }
+  xQueueSend(configQueue, mac, 0);
 }
 
-static void configSender(void *) {
+void espnowConfigTask(void *) {
   uint8_t mac[6];
   for (;;) {
-    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-    while (xQueueReceive(configQueue, mac, 0) == pdTRUE) {
+    if (xQueueReceive(configQueue, mac, portMAX_DELAY) != pdTRUE) {
+      continue;
+    }
+    do {
       xSemaphoreTake(configMutex, portMAX_DELAY);
       if (pendingInterval && !configHasMac) {
         memcpy(configMac, mac, 6);
@@ -129,7 +128,7 @@ static void configSender(void *) {
         }
       }
       xSemaphoreGive(configMutex);
-    }
+    } while (xQueueReceive(configQueue, mac, 0) == pdTRUE);
   }
 }
 
@@ -164,7 +163,6 @@ void espnowBegin() {
   rxQueue = xQueueCreate(16, sizeof(Received));
   configQueue = xQueueCreate(16, 6);
   configMutex = xSemaphoreCreateMutex();
-  xTaskCreate(configSender, "configSender", 4096, nullptr, 3, &configTask);
   if (esp_now_init() == ESP_OK) {
     esp_now_register_recv_cb(onReceive);
     Serial.println("[espnow] ready");
