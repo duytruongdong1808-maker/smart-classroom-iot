@@ -22,4 +22,4 @@ Status: DRAFT plan; week/gate content to be confirmed by the team.
 
 Scope-cut rule: when a code is cut, recompute credited points; never assume remaining codes get full marks.
 
-Scoring: Technology capped at 8, Advanced capped at 1, Report up to 2, total max 10. How the Advanced bonus fits inside the 10 total is pending lecturer confirmation.
+Scoring: Technology capped at 8, Advanced capped at 1, Report up to 2, total max 10. The Advanced bonus is added on top, but the total stays capped at 10 (lecturer confirmed).
