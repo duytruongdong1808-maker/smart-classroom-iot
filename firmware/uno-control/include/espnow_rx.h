@@ -3,6 +3,7 @@
 #include "packets.h"
 
 void espnowBegin();
+void espnowConfigTask(void *);
 void espnowProcess();
 void espnowSetInterval(uint32_t interval);
 bool espnowHasTelemetry();

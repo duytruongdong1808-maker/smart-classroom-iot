@@ -15,6 +15,53 @@
 #include "secrets.example.h"
 #endif
 
+static void controlTask(void *) {
+  uint32_t lastState = 0;
+  uint32_t lastWifiAttempt = 0;
+  uint32_t lastSnapshot = 0;
+  bool wifiWasConnected = false;
+  for (;;) {
+    otaLoopBegin();
+    bool connected = WiFi.status() == WL_CONNECTED;
+    if (connected != wifiWasConnected) {
+      wifiWasConnected = connected;
+      otaWifiChanged(connected);
+      if (connected) {
+        Serial.printf("[wifi] connected ip=%s channel=%d\n", WiFi.localIP().toString().c_str(), WiFi.channel());
+      } else {
+        Serial.println("[wifi] disconnected");
+      }
+    }
+    if (!connected && uint32_t(millis() - lastWifiAttempt) >= 10000) {
+      lastWifiAttempt = millis();
+      WiFi.reconnect();
+    }
+    espnowProcess();
+    controlUpdate();
+    webProcessCommands();
+    String incoming;
+    while (gatewayCommand(incoming)) {
+      JsonDocument document;
+      if (!deserializeJson(document, incoming) && document.is<JsonObject>()) {
+        gatewayAck(controlCommand(document.as<JsonObject>()));
+      }
+    }
+    if (uint32_t(millis() - lastState) >= 1000) {
+      lastState = millis();
+      JsonDocument document;
+      controlStateJson(document.to<JsonObject>());
+      gatewayState(jsonString(document));
+    }
+    outputsUpdate();
+    if (uint32_t(millis() - lastSnapshot) >= 200) {
+      lastSnapshot = millis();
+      webUpdateSnapshot();
+    }
+    otaCheckHealth(connected);
+    vTaskDelay(1);
+  }
+}
+
 void setup() {
   Serial.begin(115200);
   Serial.printf("[boot] FW_VERSION=%s\n", FW_VERSION);
@@ -28,49 +75,11 @@ void setup() {
   espnowBegin();
   gatewayBegin();
   webBegin();
+  xTaskCreatePinnedToCore(controlTask, "control", 8192, nullptr, 1, nullptr, 1);
+  xTaskCreatePinnedToCore(gatewayTask, "gateway", 8192, nullptr, 1, nullptr, 0);
+  xTaskCreatePinnedToCore(webTask, "web", 12288, nullptr, 1, nullptr, 0);
+  xTaskCreate(espnowConfigTask, "espnowConfig", 4096, nullptr, 3, nullptr);
+  vTaskDelete(NULL); // loop() is unused; free loopTask
 }
 
-void loop() {
-  static uint32_t lastState;
-  static uint32_t lastWifiAttempt;
-  static uint32_t lastSnapshot;
-  static bool wifiWasConnected;
-  otaLoopBegin();
-  bool connected = WiFi.status() == WL_CONNECTED;
-  if (connected != wifiWasConnected) {
-    wifiWasConnected = connected;
-    otaWifiChanged(connected);
-    if (connected) {
-      Serial.printf("[wifi] connected ip=%s channel=%d\n", WiFi.localIP().toString().c_str(), WiFi.channel());
-    } else {
-      Serial.println("[wifi] disconnected");
-    }
-  }
-  if (!connected && uint32_t(millis() - lastWifiAttempt) >= 10000) {
-    lastWifiAttempt = millis();
-    WiFi.reconnect();
-  }
-  espnowProcess();
-  controlUpdate();
-  webProcessCommands();
-  String incoming;
-  while (gatewayCommand(incoming)) {
-    JsonDocument document;
-    if (!deserializeJson(document, incoming) && document.is<JsonObject>()) {
-      gatewayAck(controlCommand(document.as<JsonObject>()));
-    }
-  }
-  if (uint32_t(millis() - lastState) >= 1000) {
-    lastState = millis();
-    JsonDocument document;
-    controlStateJson(document.to<JsonObject>());
-    gatewayState(jsonString(document));
-  }
-  outputsUpdate();
-  if (uint32_t(millis() - lastSnapshot) >= 200) {
-    lastSnapshot = millis();
-    webUpdateSnapshot();
-  }
-  otaCheckHealth(connected);
-  vTaskDelay(1);
-}
+void loop() {}

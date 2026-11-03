@@ -72,7 +72,7 @@ static void setupWeb() {
 }
 
 // WebServer and OTA can block while reading a client; commands run in the control loop.
-static void webWorker(void *) {
+void webTask(void *) {
   setupWeb();
   otaSetup();
   bool connected = false;
@@ -109,7 +109,6 @@ void webBegin() {
   webReplies = xQueueCreate(1, sizeof(WebMessage));
   snapshotLock = xSemaphoreCreateMutex();
   webUpdateSnapshot();
-  xTaskCreatePinnedToCore(webWorker, "web", 12288, nullptr, 1, nullptr, 0);
 }
 
 void webProcessCommands() {
