@@ -16,4 +16,3 @@ Owners: M1 = embedded/edge AI, M2 = gateway/platform. Gate assignments are PROPO
 | T13 | M2 | alert notification | screenshot of message | alert latency | 4 |
 | T14 | M1 | OTA update and rollback | log, video | OTA success/recovery | 4 |
 | N06 | M1 + M2 | events table, Streamlit view | screenshot, DB | event persistence after Streamlit restart | 5 |
-| N07 | M2 | self-hosted ThingsBoard | screenshot | data visible end to end | 5 |

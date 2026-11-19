@@ -206,7 +206,6 @@ def test_simulator_smoke(tmp_path, monkeypatch):
     """Test simulator smoke."""
     monkeypatch.setenv('SQLITE_PATH', str(tmp_path / 'live.db'))
     monkeypatch.setenv('COREIOT_HOST', '')
-    monkeypatch.setenv('TB_LOCAL_HOST', '')
     sock = socket.socket()
     sock.bind(('127.0.0.1', 0))
     sock.listen(128)
@@ -342,30 +341,22 @@ def test_mqtt_host_normalization(mqtt_client, host, port, expected):
     assert bridge.client.connection == (*expected, 60)
 
 
-@pytest.mark.parametrize('service,port_name,default_port', [
-    ('COREIOT', 'COREIOT_MQTT_PORT', 1883),
-    ('TB_LOCAL', 'TB_LOCAL_PORT', 1884),
-])
-def test_mqtt_factory_endpoints(
-        mqtt_client, monkeypatch, service, port_name, default_port):
-    """Both bridge factories use the shared endpoint rules."""
+def test_mqtt_factory_endpoints(mqtt_client, monkeypatch):
+    """The CoreIOT bridge factory uses the shared endpoint rules."""
     from gateway.app.mqtt_bridge import core_bridge
-    from gateway.app.tb_forwarder import local_bridge
 
-    factory = core_bridge if service == 'COREIOT' else local_bridge
-    token_name = 'COREIOT_DEVICE_TOKEN' if service == 'COREIOT' else 'TB_LOCAL_TOKEN'
-    monkeypatch.setenv(service + '_HOST', 'https://broker:1999/path/')
-    monkeypatch.setenv(token_name, 'test-token')
-    monkeypatch.delenv(port_name, raising=False)
-    assert factory(None, None).client.connection == ('broker', default_port, 60)
-    monkeypatch.setenv(port_name, '')
-    assert factory(None, None).client.connection == ('broker', 1999, 60)
+    monkeypatch.setenv('COREIOT_HOST', 'https://broker:1999/path/')
+    monkeypatch.setenv('COREIOT_DEVICE_TOKEN', 'test-token')
+    monkeypatch.delenv('COREIOT_MQTT_PORT', raising=False)
+    assert core_bridge(None, None).client.connection == ('broker', 1883, 60)
+    monkeypatch.setenv('COREIOT_MQTT_PORT', '')
+    assert core_bridge(None, None).client.connection == ('broker', 1999, 60)
 
 
 def test_mqtt_timestamp_payloads(client, monkeypatch):
-    """Keep receipt timestamps and timestamp state reports on both bridges."""
-    messages = [[], []]
-    for bridge, captured in zip((app.state.core, app.state.local), messages):
+    """Keep receipt timestamps and timestamp state reports on the bridge."""
+    messages = [[]]
+    for bridge, captured in zip((app.state.core,), messages):
         monkeypatch.setattr(bridge, 'publish',
                             lambda topic, data, captured=captured:
                             captured.append((topic, data)))

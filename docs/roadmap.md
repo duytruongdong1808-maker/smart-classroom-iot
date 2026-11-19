@@ -18,7 +18,7 @@ Status: DRAFT plan; week/gate content to be confirmed by the team.
 | 2 | Telemetry end to end (T06, T08) |
 | 3 | Control loop and UIs (T07, T10, T11) |
 | 4 | Edge AI, rules, OTA, alerts (T04, T09, T12-T14) |
-| 5 | Advanced + freeze (N06, N07) |
+| 5 | Advanced + freeze (N06) |
 
 Scope-cut rule: when a code is cut, recompute credited points; never assume remaining codes get full marks.
 

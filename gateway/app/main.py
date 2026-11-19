@@ -15,7 +15,6 @@ from .commands import (
 )
 from .alerts import Alerts
 from .mqtt_bridge import core_bridge
-from .tb_forwarder import local_bridge
 
 
 log = logging.getLogger(__name__)
@@ -30,7 +29,6 @@ async def lifespan(app):
     loop = asyncio.get_running_loop()
     app.state.loop = loop
     app.state.core = core_bridge(app.state.db, loop)
-    app.state.local = local_bridge(app.state.db, loop)
 
     async def maintenance():
         seen_errors = set()
@@ -57,19 +55,17 @@ async def lifespan(app):
     if app.state.alerts.tasks:
         await asyncio.gather(*app.state.alerts.tasks, return_exceptions=True)
     app.state.core.stop()
-    app.state.local.stop()
 
 app = FastAPI(lifespan=lifespan)
 
 
 def publish(data):
-    """Publish telemetry to configured MQTT bridges."""
+    """Publish telemetry to the CoreIOT MQTT bridge."""
     received_at = data.get('gateway_received_at')
     timestamp = (datetime.fromisoformat(received_at.replace('Z', '+00:00'))
                  if received_at else datetime.now(timezone.utc))
     payload = {'ts': int(timestamp.timestamp() * 1000), 'values': data}
-    for bridge in (app.state.core, app.state.local):
-        bridge.publish('v1/devices/me/telemetry', payload)
+    app.state.core.publish('v1/devices/me/telemetry', payload)
 
 
 @app.post('/api/telemetry')
@@ -99,8 +95,7 @@ def state(item: State):
             'fan_on_c',
             'fan_off_c',
             'light_off_timeout_s')}
-    for bridge in (app.state.core, app.state.local):
-        bridge.attributes(attrs)
+    app.state.core.attributes(attrs)
     expire(app.state.db)
     return {'ok': True, 'commands': deliver(app.state.db)}
 

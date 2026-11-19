@@ -38,8 +38,6 @@ checkpoints/
 *.joblib
 
 # Docker volumes
-thingsboard/data/
-thingsboard/logs/
 pgdata/
 
 # OS / editor

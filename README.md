@@ -1,6 +1,6 @@
 # Smart Classroom IoT
 
-HCMUT HK261 IoT course project (team of 2). Environment monitoring and energy management for a classroom using two OhStem Yolo UNO (ESP32-S3) boards, a PC gateway, and CoreIOT (ThingsBoard-based). Status: all software components are implemented; firmware builds, Python tests pass and the gateway + UIs run end to end against a simulator. Nothing has been verified on the real boards, CoreIOT, Gmail SMTP or Docker yet (see [verification plan](docs/verification-plan.md)).
+HCMUT HK261 IoT course project (team of 2). Environment monitoring and energy management for a classroom using two OhStem Yolo UNO (ESP32-S3) boards, a PC gateway, and CoreIOT (ThingsBoard-based). Status: all software components are implemented; firmware builds, Python tests pass and the gateway + UIs run end to end against a simulator. Nothing has been verified on the real boards, CoreIOT, or Gmail SMTP yet (see [verification plan](docs/verification-plan.md)).
 
 ```mermaid
 flowchart LR
@@ -27,11 +27,10 @@ flowchart LR
 | T13 | Alert notifications | M2 |
 | T14 | OTA | M1 |
 | N06 | Event detector + Streamlit | M1 / M2 |
-| N07 | Self-hosted ThingsBoard | M2 |
 
 ## Layout
 
-`firmware/` (M1), `ai/` (M1), `dashboard/event-detector/` (M1), `gateway/` (M2), `coreiot/` (M2), `dashboard/streamlit/` (M2), `thingsboard/` (M2), `tests/`, `docs/`, `evidence/` (shared).
+`firmware/` (M1), `ai/` (M1), `dashboard/event-detector/` (M1), `gateway/` (M2), `coreiot/` (M2), `dashboard/streamlit/` (M2), `tests/`, `docs/`, `evidence/` (shared).
 
 ## Getting started
 
@@ -52,7 +51,6 @@ python -m venv .venv
 | Streamlit (N06) | `.venv\Scripts\python -m streamlit run dashboard/streamlit/app.py --server.port 8501` | read-only |
 | Anomaly worker (T09) | `.venv\Scripts\python ai/anomaly-detection/worker.py` | |
 | TinyML pipeline (T05) | `.venv\Scripts\python -m ai.tinyml.training.pipeline --dataset synthetic` | regenerates `firmware/uno-sensor/include/tinyml_model.h` |
-| ThingsBoard (N07) | see [thingsboard/README.md](thingsboard/README.md) | needs Docker |
 | CoreIOT (T11-T13) | see [coreiot/README.md](coreiot/README.md) | import rule chain + dashboard |
 | Tests | `.venv\Scripts\python -m pytest tests -q` | |
 

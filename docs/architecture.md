@@ -9,10 +9,9 @@ flowchart LR
     DB --> ST["Streamlit :8501"]
     DET["event-detector N06"] --> DB
     AD["anomaly worker T09"] --> DB
-    GW -.-> TB["ThingsBoard CE N07, port TBD"]
 ```
 
-- Data flow: UNO #1 -> ESP-NOW -> UNO #2 -> HTTP -> gateway -> MQTT -> CoreIOT; gateway also feeds N06/N07.
+- Data flow: UNO #1 -> ESP-NOW -> UNO #2 -> HTTP -> gateway -> MQTT -> CoreIOT; gateway also feeds N06.
 - Control flow: CoreIOT / Gateway UI / local web -> UNO #2 -> LED/fan. UNO #2 is the single owner of final device state.
 
 | Process | Port | Owner |
@@ -21,7 +20,6 @@ flowchart LR
 | Streamlit (N06) | 8501 | M2 |
 | Event detector (N06) | - | M1 |
 | Anomaly worker (T09) | - | M1 |
-| ThingsBoard CE (N07) | TBD (ThingsBoard default, TO VERIFY) | M2 |
 
 ## Overlap matrix
 
@@ -34,6 +32,6 @@ flowchart LR
 | T04 vs T05 | inference on device vs data/training pipeline | firmware vs `ai/tinyml` | - | model run vs dataset + evaluation |
 | T12 vs N06 | CoreIOT rule chain vs local detector | CoreIOT vs worker | - | rule chain export vs events |
 | T13 vs N06 | notification delivery vs event detection | alert sender vs detector | - | alert latency vs event log |
-| T11 vs N06 vs N07 | CoreIOT dashboard vs Streamlit vs self-hosted ThingsBoard | three separate | - | three screenshots |
+| T11 vs N06 | CoreIOT dashboard vs Streamlit | two separate | - | two screenshots |
 
 N06 detection is purely rule-based and must not consume T09 output. Initial rules: `HIGH_TEMPERATURE` (open >= 30 C, close <= 28 C, hysteresis), `NODE_OFFLINE`, `FAN_RUNNING_TOO_LONG`, `OCCUPIED_BUT_LIGHT_OFF`.
