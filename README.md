@@ -1,67 +1,82 @@
 # Smart Classroom IoT
 
-HCMUT HK261 IoT course project (team of 2). Environment monitoring and energy management for a classroom using two OhStem Yolo UNO (ESP32-S3) boards, a PC gateway, and CoreIOT (ThingsBoard-based). Status: all software components are implemented; firmware builds, Python tests pass and the gateway + UIs run end to end against a simulator. Nothing has been verified on the real boards, CoreIOT, or Gmail SMTP yet (see [verification plan](docs/verification-plan.md)).
+HCMUT HK261 Internet of Things project. Two OhStem Yolo UNO (ESP32-S3) boards monitor a classroom and control a fan and light. UNO #1 sends sensor readings to UNO #2 over ESP-NOW. UNO #2 sends telemetry to a PC gateway, which exchanges data and commands with CoreIoT. A local SQLite database also supports the Event Log dashboard.
+
+The report documents observations from the physical boards and the deployed CoreIoT system, including the OTA demonstration. Local simulator results are separate from hardware observations. The submitted notification demo uses **CoreIoT Web notifications**, not Gmail. The repository JSON files are setup examples; verify entity aliases, widgets and rule nodes against the deployed tenant after import.
 
 ```mermaid
 flowchart LR
-    U1["UNO 1 sensor"] -- ESP-NOW --> U2["UNO 2 control"]
-    U2 -- HTTP JSON --> GW["PC Gateway :8000"]
-    GW -- MQTT --> CI["CoreIOT"]
+    U1["UNO #1: sensors"] -->|ESP-NOW| U2["UNO #2: control"]
+    U2 <-->|HTTP JSON| GW["PC gateway :8000"]
+    GW <-->|MQTT| CI["CoreIoT"]
     GW --> DB[(SQLite)]
-    DB --> ST["Streamlit :8501"]
+    DB --> ST["Streamlit Event Log :8501"]
 ```
 
-## Tech codes
+## Submitted scope and assignment
 
-| Code | Topic | Owner |
-|---|---|---|
-| T04 | TinyML inference on UNO #1 | M1 |
-| T05 | Data collection / training / export | M1 |
-| T06 | ESP-NOW | M1 |
-| T07 | On-device web server | M1 |
-| T08 | Two-way gateway | M2 |
-| T09 | Gateway AI (anomaly detection) | M1 |
-| T10 | Gateway UI | M2 |
-| T11 | CoreIOT dashboard | M2 |
-| T12 | CoreIOT rule chain | M2 |
-| T13 | Alert notifications | M2 |
-| T14 | OTA | M1 |
-| N06 | Event detector + Streamlit | M1 / M2 |
+| Member | Assigned task IDs | Share |
+|---|---|---:|
+| Trương Đông Duy | T11, T12, T13, T14, N06 | 50% |
+| Trần Chí Ân | T04, T06, T07, T08, T10 | 50% |
 
-## Layout
+**Not claimed:** T05, T09 and T15. T05 and T09 code remains in the repository as development tooling; the included TinyML training workflow uses synthetic data.
 
-`firmware/` (M1), `ai/` (M1), `dashboard/event-detector/` (M1), `gateway/` (M2), `coreiot/` (M2), `dashboard/streamlit/` (M2), `tests/`, `docs/`, `evidence/` (shared).
+## Requirements and configuration
 
-## Getting started
-
-Python 3.12, from the repo root (Windows PowerShell shown):
+- Python 3.12, PlatformIO (`pio`), and two Yolo UNO boards for the hardware workflow. The simulator runs without boards.
+- Run the following from the repository root. See [wiring and pin assignments](docs/hardware.md).
+- Keep `.env`, Wi-Fi credentials, device tokens and firmware secrets local. Leave the optional SMTP variables unset for the submitted demo.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r gateway/requirements.txt -r dashboard/requirements.txt -r ai/requirements.txt pytest pytest-asyncio
+Copy-Item .env.example .env
 ```
 
-| Component | Run | Notes |
-|---|---|---|
-| Firmware UNO #2 | `pio run -d firmware/uno-control -e dev -t upload` | copy `include/secrets.example.h` to `secrets.h` first; OTA: `-e ota` ([README](firmware/uno-control/README.md)) |
-| Firmware UNO #1 | `pio run -d firmware/uno-sensor -e dev -t upload` | `-e collect` for TinyML data ([README](firmware/uno-sensor/README.md)) |
-| Gateway + UI (T08, T10) | `.venv\Scripts\python -m gateway.app` | open http://localhost:8000 |
-| Simulator (no boards) | `.venv\Scripts\python tools/uno_simulator.py` | stands in for UNO #1 + #2 |
-| Event detector (N06) | `.venv\Scripts\python dashboard/event-detector/detector.py` | |
-| Streamlit (N06) | `.venv\Scripts\python -m streamlit run dashboard/streamlit/app.py --server.port 8501` | read-only |
-| Anomaly worker (T09) | `.venv\Scripts\python ai/anomaly-detection/worker.py` | |
-| TinyML pipeline (T05) | `.venv\Scripts\python -m ai.tinyml.training.pipeline --dataset synthetic` | regenerates `firmware/uno-sensor/include/tinyml_model.h` |
-| CoreIOT (T11-T13) | see [coreiot/README.md](coreiot/README.md) | import rule chain + dashboard |
-| Tests | `.venv\Scripts\python -m pytest tests -q` | |
+In `.env`, set `COREIOT_HOST`, `COREIOT_MQTT_PORT`, `COREIOT_DEVICE_TOKEN`, and `UNO_CONTROL_URL` for your setup. Configure UNO #2's local Wi-Fi settings and gateway URL using the [control firmware guide](firmware/uno-control/README.md). The gateway URL on the board must use the PC's reachable LAN address, not `localhost`. Set UNO #1's `CONTROL_MAC` to the MAC reported by UNO #2 and follow the [sensor firmware guide](firmware/uno-sensor/README.md).
 
-Wiring: [docs/hardware.md](docs/hardware.md).
+## Build, flash and run
 
-Copy `.env.example` to `.env` (never commit it).
+1. **Flash UNO #2 first.** Run `pio run -d firmware/uno-control -e dev -t upload`. Read its MAC address in the Serial Monitor at 115200 baud.
+2. **Set `CONTROL_MAC`, then flash UNO #1.** Run `pio run -d firmware/uno-sensor -e dev -t upload`. Start the gateway, then power UNO #2 before UNO #1 so the receiver is ready.
+3. **Start the gateway.** Run `.venv\Scripts\python -m gateway.app` and open [http://localhost:8000](http://localhost:8000). Check [the health endpoint](http://localhost:8000/api/health), confirm new readings arrive, then check that a manual command receives an acknowledgement and that the reported state agrees with the physical output.
+4. **Configure CoreIoT (T11–T13).** Follow the [CoreIoT setup notes](coreiot/README.md) to import or recreate the dashboard and rule chain. Bind the dashboard alias to the correct gateway device and preserve the telemetry-saving path. For the submitted T13 workflow, enable the tenant's Web notification rule and verify that the `High Temperature` alarm is raised at 32 °C or above and cleared at 30 °C or below.
+5. **Start the Event Log (N06).** Leave the gateway running. In separate terminals, run the detector and Streamlit:
 
-## Branching
+```powershell
+.venv\Scripts\python dashboard/event-detector/detector.py
+.venv\Scripts\python -m streamlit run dashboard/streamlit/app.py --server.port 8501
+```
 
-`m1/<topic>` / `m2/<topic>`, PR into `main`. See [contributing](docs/contributing.md).
+Open [http://localhost:8501](http://localhost:8501) to inspect recorded events.
 
-## Docs
+## CoreIoT firmware update (T14)
 
-[api-contract](docs/api-contract.md) | [database-schema](docs/database-schema.md) | [architecture](docs/architecture.md) | [verification-plan](docs/verification-plan.md) | [roadmap](docs/roadmap.md) | [hardware](docs/hardware.md) | [open-questions](docs/open-questions.md) | [ai-usage](docs/ai-usage.md) | [contributing](docs/contributing.md)
+The submitted demo uses the CoreIoT OTA workflow. The `-e ota` target in the control firmware guide uses `espota` on the local network; it is a separate update path.
+
+1. Confirm the installed version on the OTA-enabled UNO #2 and record its baseline. Build the matching versioned `firmware.bin` on the PC. Use the profile for the CoreIoT-enabled firmware installed on that device; do not substitute the LAN `espota` upload target for this workflow.
+2. Upload the binary as a firmware package in CoreIoT, then assign the package to the intended UNO #2 OTA device only.
+3. Confirm that the device downloads the package, reboots and reports the target version. Use both the CoreIoT update state and Serial Monitor at 115200 baud. The report shows the transition from 1.0.0 to 1.0.1; its independent serial run is documented separately.
+
+## Local simulation and tests
+
+Start the gateway, then run the simulator in a separate terminal. Use its output for local software checks only; it does not establish physical ESP-NOW, CoreIoT latency or hardware OTA performance.
+
+```powershell
+.venv\Scripts\python tools/uno_simulator.py
+.venv\Scripts\python -m pytest tests -q
+```
+
+## Repository guide
+
+| Path | Contents |
+|---|---|
+| `firmware/` | UNO sensor and control firmware |
+| `gateway/` | PC gateway, local web UI and CoreIoT bridge |
+| `coreiot/` | Dashboard and rule-chain configuration examples |
+| `dashboard/` | Event detector and Streamlit views |
+| `ai/` | TinyML and anomaly-detection tooling |
+| `tests/`, `docs/`, `evidence/` | Automated checks, project documentation and supporting material |
+
+[Architecture](docs/architecture.md) · [API contract](docs/api-contract.md) · [Verification plan](docs/verification-plan.md) · [Contributing](docs/contributing.md) · [AI tool use](docs/ai-usage.md)
